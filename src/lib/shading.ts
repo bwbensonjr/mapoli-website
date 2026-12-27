@@ -65,6 +65,26 @@ export function mapColorFill(index: number | undefined): Fill {
   return index === undefined ? { kind: "no-data" } : { kind: "color", color: MAP_COLORS[index % MAP_COLORS.length] };
 }
 
+/**
+ * Fill opacity by shading, low enough that the basemap's streets, place
+ * names, water, and parks read through every color. Map colors sit higher
+ * because their palette is already pale. The map and the legend both use
+ * these, so legend colors match the map. At 0.45 over OSM's land color, PVI
+ * D+15, D+25, and D+35 still differ by about 8 to 10 CIELAB delta E.
+ */
+export const FILL_OPACITY: Record<Shading, number> = {
+  pvi: 0.45,
+  party: 0.45,
+  colors: 0.5,
+};
+
+/** The selected feature's fill: faint, so its geography is the clearest. */
+export const SELECTED_FILL_OPACITY = 0.15;
+
+export function fillOpacity(shading: Shading, selected = false): number {
+  return selected ? SELECTED_FILL_OPACITY : FILL_OPACITY[shading];
+}
+
 export type Fill = { kind: "color"; color: string } | { kind: "no-data" };
 
 export function clampPvi(value: number): number {

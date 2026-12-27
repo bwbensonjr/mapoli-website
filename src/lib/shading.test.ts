@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
   clampPvi,
+  FILL_OPACITY,
+  fillOpacity,
   legendFor,
   MAP_COLORS,
   mapColorFill,
@@ -69,5 +71,21 @@ describe("legend", () => {
     expect(mapColorFill(MAP_COLORS.length + 1)).toEqual({ kind: "color", color: MAP_COLORS[1] });
     expect(mapColorFill(undefined)).toEqual({ kind: "no-data" });
     expect(pviTick(-7.5)).toBe("R+7.5");
+  });
+});
+
+describe("fill opacity", () => {
+  test("is translucent for every shading, and lighter still when selected", () => {
+    for (const shading of ["pvi", "party", "colors"] as const) {
+      expect(fillOpacity(shading)).toBe(FILL_OPACITY[shading]);
+      expect(fillOpacity(shading)).toBeGreaterThan(0.3);
+      expect(fillOpacity(shading)).toBeLessThanOrEqual(0.5);
+      expect(fillOpacity(shading, true)).toBeLessThan(fillOpacity(shading));
+    }
+  });
+
+  test("gives map colors at least the opacity of PVI and party", () => {
+    expect(fillOpacity("colors")).toBeGreaterThanOrEqual(fillOpacity("pvi"));
+    expect(fillOpacity("pvi")).toBe(fillOpacity("party"));
   });
 });

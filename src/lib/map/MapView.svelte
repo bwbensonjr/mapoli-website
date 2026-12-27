@@ -11,19 +11,19 @@
   import { candidateLabel } from "../format";
   import { boxProbes, placeLabels, type LabelCandidate } from "../labels";
   import { isOffice, LAYERS, layerOf, type LayerId } from "../layers";
-  import { mapColorFill, NO_DATA, PARTY_NAMES, partyFill, pviFill, type Fill } from "../shading";
+  import { fillOpacity, mapColorFill, NO_DATA, PARTY_NAMES, partyFill, pviFill, type Fill } from "../shading";
   import type { Shading } from "../state/view";
   import Legend from "./Legend.svelte";
 
-  // Esri World Light Gray Canvas: muted, and needs no key. CARTO Positron now
-  // stamps "API KEY REQUIRED" across keyless tiles. Esri draws only through
-  // zoom 16, so Leaflet enlarges zoom-16 tiles beyond that.
-  const TILES =
-    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+  // OpenStreetMap's standard tiles, as on mapoli.us: keyless, with the streets,
+  // place names, water, and parks that show where a district is. The site's
+  // light traffic, Referer, and attribution meet the OSM tile usage policy. If
+  // that changes, Esri World Street Map is the keyless fallback. (Esri World
+  // Light Gray Canvas showed too little; CARTO now stamps keyless tiles.)
+  const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
   const TILE_ATTRIBUTION =
-    'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, HERE, Garmin, ' +
     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-  const TILE_MAX_NATIVE_ZOOM = 16;
+  const TILE_MAX_NATIVE_ZOOM = 19;
   const LABEL_HEIGHT = 14;
   const LABEL_FONT = "600 11px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
@@ -173,15 +173,20 @@
     });
   });
 
-  // The selection outline; the map fits a new selection once.
+  // The selection outline; the map fits a new selection once. The selected
+  // base feature also gets a fainter fill, and the previous one gets its
+  // normal fill back.
   let selectionLayer: L.FeatureGroup | null = null;
   let fittedTo: string | null = null;
+  let lightened: string | null = null;
   $effect(() => {
     const m = map;
     if (!m) return;
     const id = app.view.selected;
     if (id && layerOf(id) === "precinct") void app.precinctShapes.value;
     untrack(() => {
+      restyleBase(new Set([lightened, id]));
+      lightened = id;
       selectionLayer?.remove();
       selectionLayer = null;
       if (!id) {
@@ -280,6 +285,16 @@
     return geo;
   }
 
+  /** Reapply styleFeature to the base layer features with these ids. */
+  function restyleBase(ids: Set<string | null>): void {
+    const geo = built?.geo;
+    if (!geo) return;
+    geo.eachLayer((layer) => {
+      const id = String((layer as L.Path & { feature?: Feature }).feature?.id ?? "");
+      if (ids.has(id)) geo.resetStyle(layer);
+    });
+  }
+
   function styleFeature(feature?: Feature): L.PathOptions {
     const id = String(feature?.id ?? "");
     const fill = fillFor(id);
@@ -289,7 +304,7 @@
       opacity: 0.85,
       fill: true,
       fillColor: fill.kind === "color" ? fill.color : (hatch() as unknown as string),
-      fillOpacity: shading === "colors" ? 0.72 : 0.78,
+      fillOpacity: fillOpacity(shading, id === app.view.selected),
     };
   }
 

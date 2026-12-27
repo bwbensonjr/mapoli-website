@@ -30,8 +30,8 @@
     via ma-election-db.
   </li>
   <li>
-    Basemap: <a href="https://www.esri.com/">Esri</a> World Light Gray Canvas tiles, from Esri, HERE,
-    Garmin, and <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+    Basemap: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> standard tiles, from
+    OpenStreetMap contributors.
   </li>
 </ul>
 

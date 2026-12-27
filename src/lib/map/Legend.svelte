@@ -3,10 +3,12 @@
   // the map uses.
   import { getApp } from "../app.svelte";
   import { LAYER_NAMES } from "../layers";
-  import { legendFor, PVI_CLAMP, PVI_STOPS, swatchBackground } from "../shading";
+  import { fillOpacity, legendFor, PVI_CLAMP, PVI_STOPS, swatchBackground } from "../shading";
 
   const app = getApp();
   const legend = $derived(legendFor(app.view.shading));
+  // Colors are drawn as translucent as the map's fills, so they match.
+  const opacity = $derived(fillOpacity(app.view.shading));
   const gradient = $derived(
     `linear-gradient(to right, ${PVI_STOPS.map(
       (s) => `${s.color} ${((s.value + PVI_CLAMP) / (2 * PVI_CLAMP)) * 100}%`,
@@ -17,7 +19,9 @@
 <section class="legend" aria-label="Legend">
   <p class="title">{legend.title}<span class="muted">, {LAYER_NAMES[app.view.base]}</span></p>
   {#if legend.ramp}
-    <div class="ramp" style:background={gradient} aria-hidden="true"></div>
+    <div class="ramp" aria-hidden="true">
+      <div class="fill" style:background={gradient} style:opacity></div>
+    </div>
     <ul class="ticks">
       {#each legend.ramp as tick (tick.label)}
         <li>{tick.label}</li>
@@ -28,7 +32,10 @@
   {#if legend.items.length}
     <ul class="items">
       {#each legend.items as item (item.label)}
-        <li><span class="swatch" style:background={swatchBackground(item.fill)}></span>{item.label}</li>
+        <li>
+          <span class="swatch"><span class="fill" style:background={swatchBackground(item.fill)} style:opacity></span></span
+          >{item.label}
+        </li>
       {/each}
     </ul>
   {/if}
@@ -56,6 +63,18 @@
 
   .title .muted {
     font-weight: 400;
+  }
+
+  .ramp,
+  .swatch {
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .fill {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .ramp {

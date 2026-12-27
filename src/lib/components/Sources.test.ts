@@ -28,6 +28,9 @@ test("lists the sources and the manifest's dates", () => {
   const text = document.body.textContent ?? "";
   expect(text).toContain("American Community Survey");
   expect(text).toContain("MassGIS");
-  expect(screen.getByRole("link", { name: "Esri" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "OpenStreetMap" })).toHaveAttribute(
+    "href",
+    "https://www.openstreetmap.org/copyright",
+  );
   expect(text).toContain("Chelmsford precincts 5A and 5B are swapped upstream.");
 });
