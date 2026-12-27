@@ -8,6 +8,7 @@
   import { getApp } from "../app.svelte";
   import LoadError from "../components/LoadError.svelte";
   import { geometryBounds, pointInGeometry, type AreaFeature } from "../data/geo";
+  import { candidateLabel } from "../format";
   import { boxProbes, placeLabels, type LabelCandidate } from "../labels";
   import { isOffice, LAYERS, layerOf, type LayerId } from "../layers";
   import { mapColorFill, NO_DATA, PARTY_NAMES, partyFill, pviFill, type Fill } from "../shading";
@@ -347,7 +348,7 @@
       const d = app.atlas.district(id);
       if (!d) return el;
       line(d.short_name, true);
-      line(`${d.incumbent.name} (${d.incumbent.party})`);
+      line(candidateLabel(d.incumbent));
       if (shading === "party") line(PARTY_NAMES[d.incumbent.party_code]);
       else line(`PVI ${d.pvi.label}`);
     } else if (layer === "city-town") {

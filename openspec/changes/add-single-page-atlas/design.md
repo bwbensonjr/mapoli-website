@@ -304,10 +304,17 @@ settings, with GitHub Actions as the source.
     and hidden when their boxes collide or do not fit inside the feature.
   - Map animations are skipped when the visitor prefers reduced motion.
 - **Shading.**
-  - PVI uses a diverging blue-to-red scale, clamped at ±15 like mapoli's
-    current PVI maps, with a neutral midpoint and a hatched style for no
-    data.
-  - Party uses fixed colors for D, R, and other.
+  - PVI uses a diverging blue-to-red scale (the 11 classes of ColorBrewer
+    RdBu) with a neutral midpoint and a hatched style for no data. It
+    clamps at ±40, like the margin maps on the massnumbers blog, not ±15
+    like mapoli's PVI maps: half of all precincts and nearly all of
+    Boston's lean more than D+15, so a ±15 clamp drew most of Boston in one
+    shade. Stops sit at 0, 5, 10, 20, 30, and 40 points either way, closer
+    together near EVEN. The legend labels R+40, R+20, EVEN, D+20, and D+40.
+  - Party uses fixed colors for D, R, and other. Party colors are for
+    map shading only; in text, candidates read "Name (D-Waltham)", using
+    ma-election-db's abbreviations (D, R, U, L, GR, NL; other parties in
+    full) with no party color.
   - Map colors, like tmap's `MAP_COLORS`, give neighbors different colors
     from a soft qualitative palette. The app computes them when a layer is
     first shaded this way: two features are neighbors when their TopoJSON

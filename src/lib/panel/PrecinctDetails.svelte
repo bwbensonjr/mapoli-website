@@ -5,7 +5,7 @@
   import FeatureButton from "../components/FeatureButton.svelte";
   import PresidentialTable from "../components/PresidentialTable.svelte";
   import type { Precinct } from "../data/types";
-  import { formatCount, formatPviValue } from "../format";
+  import { candidateLabel, formatCount, formatPviValue } from "../format";
   import { OFFICE_COLUMNS, OFFICE_IDS, OFFICE_NAMES } from "../layers";
 
   let { precinct }: { precinct: Precinct } = $props();
@@ -42,7 +42,7 @@
       <dt>{OFFICE_NAMES[office]}</dt>
       <dd>
         <FeatureButton {id}>{app.atlas.name(id)}</FeatureButton>{#if d},
-          {d.incumbent.name} <span class="party-{d.incumbent.party_code}">({d.incumbent.party_code})</span>{/if}
+          {candidateLabel(d.incumbent)}{/if}
       </dd>
     {/each}
   </dl>

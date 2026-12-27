@@ -1,24 +1,21 @@
 <script lang="ts">
-  // One candidate in an election row: the name, emphasized for the winner, and
-  // the share of the vote.
+  // One candidate in an election row: the name, emphasized for the winner, the
+  // party and home town, as "Thomas M. Stanley (D-Waltham)", and the share of
+  // the vote.
   import type { Candidate } from "../data/types";
-  import { formatShare } from "../format";
+  import { formatShare, partyAndTown } from "../format";
 
-  let {
-    candidate,
-    winner,
-    showParty = false,
-  }: { candidate: Candidate | null; winner: boolean; showParty?: boolean } = $props();
+  let { candidate, winner }: { candidate: Candidate | null; winner: boolean } = $props();
 </script>
 
 {#if candidate}
   <span class="candidate">
-    {#if winner}
-      <strong>{candidate.name}</strong><span class="visually-hidden">{" (winner)"}</span>
-    {:else}
-      {candidate.name}
-    {/if}
-    {#if showParty}<span class="muted">({candidate.party})</span>{/if}
+    <span>
+      {#if winner}<strong>{candidate.name}</strong>{:else}{candidate.name}{/if}
+      {partyAndTown(candidate.party, candidate.city_town)}{#if winner}<span class="visually-hidden"
+          >{" (winner)"}</span
+        >{/if}
+    </span>
     <span class={["share", { won: winner }]}>{formatShare(candidate.percent)}</span>
   </span>
 {/if}

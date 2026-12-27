@@ -132,7 +132,7 @@
 
   Verify in the browser against the first-visit, adding-an-overlay, and base-layer-as-overlay scenarios in the `map-explorer` spec.
 - [x] 7.2 Implement three shading modes and a legend built from the same scales:
-  - PVI: diverging, clamped at ±15, with a no-data style
+  - PVI: diverging, clamped at ±40 (originally ±15; see 15.2), with a no-data style
   - party: offered for district layers only
   - none
 
@@ -222,3 +222,8 @@
 - [x] 14.1 Replace the "none" shading with map colors: compute neighbors from shared TopoJSON arcs, color them greedily from a soft qualitative palette, cache the result per layer, write it to the URL as `shade=colors`, and show a legend note that the colors only separate neighbors. Verify with Vitest cases that neighbors never share a color, that the coloring is the same on every run, and that `shade=none` falls back to PVI, and check State Representative districts, towns, and precincts in the browser.
 - [x] 14.2 Draw base layer borders as a dark line whose weight grows with zoom. Verify in the browser that borders between similar PVI shades are easy to see at the statewide view and zoomed in, and that overlays, the selection outline, and the hover highlight still stand out.
 - [ ] 14.3 Deploy the change, then run 13.2 and 13.3 against it.
+
+## 15. Candidate names and PVI range
+
+- [x] 15.1 Write candidates and incumbents as "Name (D-Waltham)" everywhere a party is shown next to a name, using ma-election-db's party abbreviations and no party color. Verify with Vitest cases for the abbreviations and the missing-town form, update the search and overview tests, and check the overview and Elections tabs in the browser.
+- [x] 15.2 Widen the PVI scale to ±40 with RdBu's 11 classes. Verify with Vitest cases that the clamp is at 40 and that D+15 to D+40 get distinct shades, and check Boston's precincts in the browser.

@@ -73,3 +73,32 @@ export function partyLetter(party: string): string {
   if (party === "Unenrolled" || party === "Other") return "U";
   return party.slice(0, 1).toUpperCase();
 }
+
+/** ma-election-db's party abbreviations; other parties keep their full name. */
+const PARTY_ABBREVIATIONS: Record<string, string> = {
+  democratic: "D",
+  republican: "R",
+  unenrolled: "U",
+  libertarian: "L",
+  "green-rainbow": "GR",
+  "natural law": "NL",
+};
+
+export function partyAbbreviation(party: string): string {
+  return PARTY_ABBREVIATIONS[party.trim().toLowerCase()] ?? party;
+}
+
+/** A candidate's party and home town, as "(D-Waltham)", or "(D)" with no town. */
+export function partyAndTown(party: string, cityTown: string | null | undefined): string {
+  const abbreviation = partyAbbreviation(party);
+  return cityTown ? `(${abbreviation}-${cityTown})` : `(${abbreviation})`;
+}
+
+/** A candidate as "Thomas M. Stanley (D-Waltham)". */
+export function candidateLabel(candidate: {
+  name: string;
+  party: string;
+  city_town: string | null | undefined;
+}): string {
+  return `${candidate.name} ${partyAndTown(candidate.party, candidate.city_town)}`;
+}

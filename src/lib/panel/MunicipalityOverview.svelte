@@ -3,7 +3,7 @@
   import { getApp } from "../app.svelte";
   import FeatureButton from "../components/FeatureButton.svelte";
   import type { Municipality } from "../data/types";
-  import { formatArea, formatCount, formatPopShare, formatPviValue, MISSING } from "../format";
+  import { candidateLabel, formatArea, formatCount, formatPopShare, formatPviValue, MISSING } from "../format";
   import { OFFICE_IDS, OFFICE_NAMES } from "../layers";
 
   let { town }: { town: Municipality } = $props();
@@ -30,7 +30,7 @@
         {const d = $derived(app.atlas.district(o.other))}
         <li>
           <FeatureButton id={o.other}>{app.atlas.name(o.other)}</FeatureButton>:
-          {#if d}{d.incumbent.name} <span class="party-{d.incumbent.party_code}">({d.incumbent.party_code})</span>{/if}
+          {#if d}{candidateLabel(d.incumbent)}{/if}
           <span class="muted">
             {o.selfWithinOther ? `whole ${town.name}` : `${formatPopShare(o.shareOfSelf)} of ${town.name}'s population`}
           </span>

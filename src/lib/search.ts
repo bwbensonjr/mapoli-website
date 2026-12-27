@@ -9,6 +9,7 @@
 // match at the start of a later word, then names that contain every query
 // word as the start of some word, in any order.
 import type { Atlas } from "./data/atlas";
+import { candidateLabel } from "./format";
 import { FEATURE_KINDS, MEMBER_TITLES, OFFICE_NAMES, OFFICE_IDS, type OfficeId } from "./layers";
 
 const UNITS: Record<string, number> = {
@@ -113,13 +114,12 @@ export function buildIndex(atlas: Atlas): SearchEntry[] {
   const byOffice = (office: OfficeId) => atlas.districtsOf(office);
   for (const office of OFFICE_IDS) {
     for (const d of byOffice(office)) {
-      const party = d.incumbent.party_code;
       add(
         {
           id: d.id,
           kind: "district",
           label: d.short_name,
-          detail: `${FEATURE_KINDS[office]}, ${d.incumbent.name} (${party})`,
+          detail: `${FEATURE_KINDS[office]}, ${candidateLabel(d.incumbent)}`,
           forms: forms(d.name, d.short_name),
         },
         [simplify(OFFICE_NAMES[office])],

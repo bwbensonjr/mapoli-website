@@ -2,17 +2,34 @@
 // objects, so the legend always describes what is drawn.
 import type { Shading } from "./state/view";
 
-/** PVI saturates at this many points either way, like mapoli's PVI maps. */
-export const PVI_CLAMP = 15;
+/**
+ * PVI saturates at this many points either way. Half of all precincts, and
+ * nearly all of Boston's, lean more than D+15, so a narrower scale would draw
+ * most of them in one shade.
+ */
+export const PVI_CLAMP = 40;
 
-/** Diverging stops from most Republican to most Democratic (ColorBrewer RdBu). */
+/**
+ * Diverging stops from most Republican to most Democratic, the 11 classes of
+ * ColorBrewer RdBu. The stops sit closer together near EVEN, where small
+ * differences matter most, and keep distinct shades out to the clamp.
+ */
 export const PVI_STOPS: readonly { value: number; color: string }[] = [
-  { value: -15, color: "#b2182b" },
-  { value: -7.5, color: "#ef8a62" },
+  { value: -40, color: "#67001f" },
+  { value: -30, color: "#b2182b" },
+  { value: -20, color: "#d6604d" },
+  { value: -10, color: "#f4a582" },
+  { value: -5, color: "#fddbc7" },
   { value: 0, color: "#f7f7f7" },
-  { value: 7.5, color: "#67a9cf" },
-  { value: 15, color: "#2166ac" },
+  { value: 5, color: "#d1e5f0" },
+  { value: 10, color: "#92c5de" },
+  { value: 20, color: "#4393c3" },
+  { value: 30, color: "#2166ac" },
+  { value: 40, color: "#053061" },
 ];
+
+/** Legend ticks, evenly spaced so they line up with the ramp. */
+export const PVI_TICKS: readonly number[] = [-40, -20, 0, 20, 40];
 
 export const PARTY_COLORS: Record<"D" | "R" | "O", string> = {
   D: "#2f6db5",
@@ -92,7 +109,7 @@ export function legendFor(shading: Shading): Legend {
     return {
       title: "Partisan Voting Index",
       note: `Leans past ${PVI_CLAMP} points share the darkest shade.`,
-      ramp: PVI_STOPS.map((stop) => ({ color: stop.color, label: pviTick(stop.value) })),
+      ramp: PVI_TICKS.map((value) => ({ color: pviColor(value), label: pviTick(value) })),
       items: [{ label: NO_DATA.label, fill: { kind: "no-data" } }],
     };
   }

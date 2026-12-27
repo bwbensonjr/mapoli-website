@@ -22,6 +22,22 @@ The Overview tab of a selected district SHALL show:
 - **WHEN** the user selects Tenth Suffolk
 - **THEN** the Overview tab shows "10th Suffolk", "Tenth Suffolk", State Representative, the incumbent with party and home town, the PVI label and value, the PVI history, the summary and its date, the population, the area, and the town and precinct counts
 
+### Requirement: Candidates are named with party and home town
+Wherever the atlas names a candidate or incumbent next to their party, it
+SHALL write the name followed by the party abbreviation and home city or
+town in parentheses, as "Thomas M. Stanley (D-Waltham)", or "(D)" alone when
+the home town is unknown. Abbreviations SHALL follow ma-election-db: D, R, U
+(unenrolled), L, GR, and NL, with other parties written in full. The party
+SHALL NOT be shown in party colors.
+
+#### Scenario: An incumbent in the district overview
+- **WHEN** the user selects Tenth Suffolk
+- **THEN** the incumbent reads "William MacGregor (D-Boston)", in the same color as the surrounding text
+
+#### Scenario: Candidates in the election history
+- **WHEN** the Elections tab lists a Democrat, a Republican, and an unenrolled candidate
+- **THEN** each reads as name, then party abbreviation and home town in parentheses, such as "(R-Lowell)" or "(U-Dracut)"
+
 ### Requirement: District election history
 The Elections tab SHALL list every election for the district, newest first,
 with its date, a special-election marker, and the Democratic, Republican, and

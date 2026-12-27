@@ -18,7 +18,7 @@ test("arrow keys move through results and Enter chooses", async () => {
   expect(input).toHaveAttribute("aria-expanded", "true");
   const options = screen.getAllByRole("option");
   expect(options[0]).toHaveTextContent("1st Suffolk");
-  expect(options[0]).toHaveTextContent("State Representative district, Adrian Madaro (D)");
+  expect(options[0]).toHaveTextContent("State Representative district, Adrian Madaro (D-Boston)");
   expect(screen.getByRole("status")).toHaveTextContent(`${options.length} results`);
 
   await user.keyboard("{ArrowDown}{ArrowDown}");

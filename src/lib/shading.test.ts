@@ -13,20 +13,25 @@ import {
 } from "./shading";
 
 describe("PVI scale", () => {
-  test("saturates at 15 points either way", () => {
-    expect(clampPvi(40)).toBe(15);
-    expect(clampPvi(-22.5)).toBe(-15);
-    expect(pviColor(40)).toBe(pviColor(15));
-    expect(pviColor(-40)).toBe(pviColor(-15));
-    expect(pviColor(15)).toBe("#2166ac");
-    expect(pviColor(-15)).toBe("#b2182b");
+  test("saturates at 40 points either way", () => {
+    expect(clampPvi(47)).toBe(40);
+    expect(clampPvi(-52.5)).toBe(-40);
+    expect(pviColor(47)).toBe(pviColor(40));
+    expect(pviColor(-47)).toBe(pviColor(-40));
+    expect(pviColor(40)).toBe("#053061");
+    expect(pviColor(-40)).toBe("#67001f");
   });
 
   test("is neutral at EVEN and interpolates between stops", () => {
     expect(pviColor(0)).toBe("#f7f7f7");
-    expect(pviColor(3.75)).not.toBe(pviColor(0));
-    expect(pviColor(3.75)).not.toBe(pviColor(7.5));
-    expect(pviColor(7.5)).toBe("#67a9cf");
+    expect(pviColor(2.5)).not.toBe(pviColor(0));
+    expect(pviColor(2.5)).not.toBe(pviColor(5));
+    expect(pviColor(20)).toBe("#4393c3");
+  });
+
+  test("Boston's precinct range gets distinct shades", () => {
+    const shades = [15, 20, 25, 30, 35, 40].map(pviColor);
+    expect(new Set(shades).size).toBe(shades.length);
   });
 
   test("a missing value is drawn in the no-data class", () => {
@@ -40,8 +45,8 @@ describe("PVI scale", () => {
 describe("legend", () => {
   test("PVI legend labels the clamp and has a no-data class", () => {
     const legend = legendFor("pvi");
-    expect(legend?.ramp?.map((t) => t.label)).toEqual(["R+15", "R+7.5", "EVEN", "D+7.5", "D+15"]);
-    expect(legend?.note).toBe("Leans past 15 points share the darkest shade.");
+    expect(legend?.ramp?.map((t) => t.label)).toEqual(["R+40", "R+20", "EVEN", "D+20", "D+40"]);
+    expect(legend?.note).toBe("Leans past 40 points share the darkest shade.");
     expect(legend?.items).toEqual([{ label: "No data", fill: { kind: "no-data" } }]);
     expect(swatchBackground(legend!.items[0].fill)).toContain("repeating-linear-gradient");
   });

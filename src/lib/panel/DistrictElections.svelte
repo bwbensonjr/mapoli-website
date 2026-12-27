@@ -5,7 +5,7 @@
   import CandidateCell from "../components/CandidateCell.svelte";
   import LoadError from "../components/LoadError.svelte";
   import type { District, Election } from "../data/types";
-  import { formatDate, formatShare } from "../format";
+  import { formatDate, formatShare, partyAndTown } from "../format";
 
   let { district }: { district: District } = $props();
   const app = getApp();
@@ -25,7 +25,7 @@
         {formatDate(e.date)}{#if e.special}<span class="tag">Special</span>{/if}
         {#if !["dem", "gop", "third_party"].includes(e.winner.role)}
           <div class="note">
-            Won by <strong>{e.winner.name}</strong> ({e.winner.role === "write_in" ? "write-in" : e.winner.party}),
+            Won by <strong>{e.winner.name}</strong> {e.winner.role === "write_in" ? "(write-in)" : partyAndTown(e.winner.party, e.winner.city_town)},
             {formatShare(e.winner.percent)}
           </div>
         {/if}
@@ -37,7 +37,7 @@
         <CandidateCell candidate={e.gop} winner={e.winner.role === "gop"} />
       </td>
       <td data-label="Third party" class={{ empty: !e.third_party }}>
-        <CandidateCell candidate={e.third_party} winner={e.winner.role === "third_party"} showParty />
+        <CandidateCell candidate={e.third_party} winner={e.winner.role === "third_party"} />
       </td>
     </tr>
   {/each}

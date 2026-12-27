@@ -33,8 +33,8 @@ describe("search", () => {
   test("an ordinal written as a number finds both First Suffolk districts", () => {
     const results = search(index, "1st suffolk");
     expect(results.slice(0, 2).map((r) => [r.entry.id, r.entry.detail])).toEqual([
-      ["state-rep/first-suffolk", "State Representative district, Adrian Madaro (D)"],
-      ["state-senate/first-suffolk", "State Senate district, Nick Collins (D)"],
+      ["state-rep/first-suffolk", "State Representative district, Adrian Madaro (D-Boston)"],
+      ["state-senate/first-suffolk", "State Senate district, Nick Collins (D-Boston)"],
     ]);
     expect(results.every((r) => r.entry.id !== "state-rep/tenth-suffolk" || r.rank > 0)).toBe(true);
   });

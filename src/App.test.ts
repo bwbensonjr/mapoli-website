@@ -83,7 +83,7 @@ describe("the atlas", () => {
     expect(history.pushes).toBe(1);
     const overview = screen.getByRole("tabpanel");
     expect(overview).toHaveTextContent("Tenth Suffolk");
-    expect(overview).toHaveTextContent("William MacGregor (Democratic), Boston");
+    expect(overview).toHaveTextContent("William MacGregor (D-Boston)");
     expect(overview).toHaveTextContent("D+20");
 
     await user.keyboard("{Escape}");

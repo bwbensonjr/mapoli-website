@@ -29,7 +29,8 @@ with cities and towns as an overlay.
 
 ### Requirement: Base layer shading with a legend
 The base layer SHALL be shaded by PVI by default, on a diverging blue-to-red
-scale that saturates at 15 points either way. District layers SHALL also
+scale that saturates at 40 points either way and keeps distinct shades
+between 15 and 40 points. District layers SHALL also
 offer shading by the incumbent's party, and every layer SHALL offer map
 colors. A legend SHALL label the active scale, including a "no data" class.
 
@@ -42,8 +43,12 @@ colors. A legend SHALL label the active scale, including a "no data" class.
 - **THEN** it is drawn in the legend's "no data" style
 
 #### Scenario: Strong partisan lean
-- **WHEN** a district's PVI is D+40
-- **THEN** it has the same darkest blue as a D+15 district, and its exact PVI is still shown in its tooltip and details
+- **WHEN** a precinct's PVI is D+46
+- **THEN** it has the same darkest blue as a D+40 precinct, and its exact PVI is still shown in its tooltip and details
+
+#### Scenario: Boston precincts are told apart
+- **WHEN** the precinct layer is shaded by PVI and the map shows Boston
+- **THEN** precincts at D+15, D+25, and D+35 have visibly different shades of blue
 
 ### Requirement: Map colors tell neighbors apart
 Map colors SHALL fill each feature with one of a small palette of soft colors,

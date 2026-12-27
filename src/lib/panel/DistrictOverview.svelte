@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getApp } from "../app.svelte";
   import type { District } from "../data/types";
-  import { formatArea, formatCount, formatDate, formatPviValue } from "../format";
+  import { candidateLabel, formatArea, formatCount, formatDate, formatPviValue } from "../format";
   import { OFFICE_NAMES } from "../layers";
 
   let { district }: { district: District } = $props();
@@ -17,9 +17,7 @@
   <dd>{OFFICE_NAMES[district.office]}</dd>
   <dt>Incumbent</dt>
   <dd>
-    {incumbent.name}
-    <span class="party-{incumbent.party_code}">({incumbent.party})</span>{#if incumbent.city_town},
-      {incumbent.city_town}{/if}
+    {candidateLabel(incumbent)}
   </dd>
   <dt>Last elected</dt>
   <dd>{formatDate(incumbent.elected)}{incumbent.special ? ", in a special election" : ""}</dd>

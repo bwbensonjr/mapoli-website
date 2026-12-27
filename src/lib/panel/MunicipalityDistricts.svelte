@@ -6,7 +6,7 @@
   import Table, { type Column } from "../components/Table.svelte";
   import type { Overlap } from "../data/atlas";
   import type { Municipality } from "../data/types";
-  import { formatPopShare } from "../format";
+  import { candidateLabel, formatPopShare } from "../format";
   import { OFFICE_COLUMNS, OFFICE_IDS, OFFICE_NAMES, type OfficeId } from "../layers";
 
   let { town }: { town: Municipality } = $props();
@@ -32,7 +32,7 @@
         label: "Incumbent",
         text: (o) => {
           const d = app.atlas.district(o.other);
-          return d ? `${d.incumbent.name} (${d.incumbent.party_code})` : "";
+          return d ? candidateLabel(d.incumbent) : "";
         },
       },
       {
