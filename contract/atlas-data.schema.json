@@ -1,0 +1,1582 @@
+{
+  "$defs": {
+    "AppliedGap": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "records": {
+          "items": {
+            "$ref": "#/$defs/GapRecord"
+          },
+          "type": "array"
+        },
+        "treatment": {
+          "type": "string"
+        },
+        "upstream": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "treatment",
+        "reason",
+        "upstream",
+        "records"
+      ],
+      "title": "AppliedGap",
+      "type": "object"
+    },
+    "Candidate": {
+      "additionalProperties": false,
+      "properties": {
+        "city_town": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "party": {
+          "type": "string"
+        },
+        "percent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Share of the vote, from 0 to 1."
+        },
+        "votes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "party",
+        "city_town",
+        "votes",
+        "percent"
+      ],
+      "title": "Candidate",
+      "type": "object"
+    },
+    "Demographics": {
+      "additionalProperties": false,
+      "description": "ACS measures. Shares are fractions from 0 to 1; any measure may be null.",
+      "properties": {
+        "area_sq_mi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "asian": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "below_poverty": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "black": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "college_degree": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hispanic": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "median_age": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "median_household_income": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minority": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "population": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "white": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "white_working_class": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "population",
+        "area_sq_mi",
+        "median_household_income",
+        "median_age",
+        "below_poverty",
+        "college_degree",
+        "white_working_class",
+        "minority",
+        "white",
+        "black",
+        "asian",
+        "hispanic"
+      ],
+      "title": "Demographics",
+      "type": "object"
+    },
+    "District": {
+      "additionalProperties": false,
+      "properties": {
+        "counts": {
+          "$ref": "#/$defs/DistrictCounts"
+        },
+        "demographics": {
+          "$ref": "#/$defs/DistrictDemographics"
+        },
+        "id": {
+          "description": "Layer and slug, e.g. \"state-rep/tenth-suffolk\".",
+          "type": "string"
+        },
+        "incumbent": {
+          "$ref": "#/$defs/Incumbent"
+        },
+        "latest_election": {
+          "$ref": "#/$defs/Election"
+        },
+        "name": {
+          "description": "Formal name, e.g. \"Tenth Suffolk\" or \"Eighth District\".",
+          "type": "string"
+        },
+        "number": {
+          "description": "Official order within the office.",
+          "type": "integer"
+        },
+        "office": {
+          "enum": [
+            "state-rep",
+            "state-senate",
+            "gov-council",
+            "us-house"
+          ],
+          "type": "string"
+        },
+        "pvi": {
+          "$ref": "#/$defs/Pvi"
+        },
+        "pvi_history": {
+          "items": {
+            "$ref": "#/$defs/PviYear"
+          },
+          "type": "array"
+        },
+        "short_name": {
+          "description": "e.g. \"10th Suffolk\" or \"8th District\".",
+          "type": "string"
+        },
+        "summary": {
+          "$ref": "#/$defs/Summary",
+          "description": "The summary in force on the run date."
+        }
+      },
+      "required": [
+        "id",
+        "office",
+        "number",
+        "name",
+        "short_name",
+        "incumbent",
+        "latest_election",
+        "pvi",
+        "pvi_history",
+        "summary",
+        "demographics",
+        "counts"
+      ],
+      "title": "District",
+      "type": "object"
+    },
+    "DistrictCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "municipalities": {
+          "type": "integer"
+        },
+        "precincts": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "municipalities",
+        "precincts"
+      ],
+      "title": "DistrictCounts",
+      "type": "object"
+    },
+    "DistrictDemographics": {
+      "additionalProperties": false,
+      "properties": {
+        "area_sq_mi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "asian": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "below_poverty": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "black": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "college_degree": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "density_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hispanic": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "median_age": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "median_household_income": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minority": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "population": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "white": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "white_working_class": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "population",
+        "area_sq_mi",
+        "median_household_income",
+        "median_age",
+        "below_poverty",
+        "college_degree",
+        "white_working_class",
+        "minority",
+        "white",
+        "black",
+        "asian",
+        "hispanic",
+        "density_type"
+      ],
+      "title": "DistrictDemographics",
+      "type": "object"
+    },
+    "DistrictsFile": {
+      "additionalProperties": false,
+      "properties": {
+        "census_year": {
+          "type": "integer"
+        },
+        "districts": {
+          "items": {
+            "$ref": "#/$defs/District"
+          },
+          "type": "array"
+        },
+        "offices": {
+          "items": {
+            "$ref": "#/$defs/Office"
+          },
+          "type": "array"
+        },
+        "pvi_year": {
+          "type": "integer"
+        },
+        "schema_version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "census_year",
+        "pvi_year",
+        "offices",
+        "districts"
+      ],
+      "title": "DistrictsFile",
+      "type": "object"
+    },
+    "Election": {
+      "additionalProperties": false,
+      "properties": {
+        "current_boundaries": {
+          "type": "boolean"
+        },
+        "date": {
+          "description": "ISO date.",
+          "type": "string"
+        },
+        "dem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Candidate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Candidate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "special": {
+          "type": "boolean"
+        },
+        "third_party": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Candidate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total_votes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "winner": {
+          "$ref": "#/$defs/Winner"
+        }
+      },
+      "required": [
+        "date",
+        "special",
+        "current_boundaries",
+        "total_votes",
+        "winner",
+        "dem",
+        "gop",
+        "third_party"
+      ],
+      "title": "Election",
+      "type": "object"
+    },
+    "GapRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "type": "string"
+        },
+        "record": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "record",
+        "detail"
+      ],
+      "title": "GapRecord",
+      "type": "object"
+    },
+    "Incumbent": {
+      "additionalProperties": false,
+      "properties": {
+        "city_town": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elected": {
+          "description": "Date of the election the incumbent last won.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "party": {
+          "type": "string"
+        },
+        "party_code": {
+          "enum": [
+            "D",
+            "R",
+            "O"
+          ],
+          "type": "string"
+        },
+        "special": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "party",
+        "party_code",
+        "city_town",
+        "elected",
+        "special"
+      ],
+      "title": "Incumbent",
+      "type": "object"
+    },
+    "LabelPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "lx": {
+          "description": "Longitude of a point inside the feature.",
+          "type": "number"
+        },
+        "ly": {
+          "description": "Latitude of a point inside the feature.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lx",
+        "ly"
+      ],
+      "title": "LabelPoint",
+      "type": "object"
+    },
+    "Manifest": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "description": "Run date that chose the summaries in force.",
+          "type": "string"
+        },
+        "built_at": {
+          "description": "UTC time of the build; the only time in the outputs.",
+          "type": "string"
+        },
+        "census_year": {
+          "type": "integer"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/ManifestInput"
+          },
+          "type": "array"
+        },
+        "known_gaps": {
+          "items": {
+            "$ref": "#/$defs/AppliedGap"
+          },
+          "type": "array"
+        },
+        "latest_election_date": {
+          "type": "string"
+        },
+        "outputs": {
+          "items": {
+            "$ref": "#/$defs/ManifestOutput"
+          },
+          "type": "array"
+        },
+        "pipeline_version": {
+          "description": "Commit of the repository that built the data.",
+          "type": "string"
+        },
+        "presidential_years": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "pvi_year": {
+          "type": "integer"
+        },
+        "redistricting_year": {
+          "type": "integer"
+        },
+        "schema_version": {
+          "type": "integer"
+        },
+        "source": {
+          "description": "Base URL of the published ma-election-db.",
+          "type": "string"
+        },
+        "summary_digest": {
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_version",
+        "built_at",
+        "as_of",
+        "pipeline_version",
+        "source",
+        "redistricting_year",
+        "pvi_year",
+        "census_year",
+        "presidential_years",
+        "latest_election_date",
+        "summary_digest",
+        "inputs",
+        "outputs",
+        "known_gaps",
+        "warnings"
+      ],
+      "title": "Manifest",
+      "type": "object"
+    },
+    "ManifestInput": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "url",
+        "sha256",
+        "size"
+      ],
+      "title": "ManifestInput",
+      "type": "object"
+    },
+    "ManifestOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size"
+      ],
+      "title": "ManifestOutput",
+      "type": "object"
+    },
+    "MunicipalitiesFile": {
+      "additionalProperties": false,
+      "properties": {
+        "census_year": {
+          "type": "integer"
+        },
+        "municipalities": {
+          "items": {
+            "$ref": "#/$defs/Municipality"
+          },
+          "type": "array"
+        },
+        "pvi_year": {
+          "type": "integer"
+        },
+        "schema_version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "census_year",
+        "pvi_year",
+        "municipalities"
+      ],
+      "title": "MunicipalitiesFile",
+      "type": "object"
+    },
+    "Municipality": {
+      "additionalProperties": false,
+      "properties": {
+        "counts": {
+          "$ref": "#/$defs/MunicipalityCounts"
+        },
+        "county": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "demographics": {
+          "$ref": "#/$defs/Demographics"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "presidential": {
+          "items": {
+            "$ref": "#/$defs/PresidentialYear"
+          },
+          "type": "array"
+        },
+        "pvi": {
+          "$ref": "#/$defs/Pvi",
+          "description": "PVI for the file's pvi_year."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "county",
+        "pvi",
+        "presidential",
+        "demographics",
+        "counts"
+      ],
+      "title": "Municipality",
+      "type": "object"
+    },
+    "MunicipalityCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "gov_council": {
+          "type": "integer"
+        },
+        "precincts": {
+          "type": "integer"
+        },
+        "state_rep": {
+          "type": "integer"
+        },
+        "state_senate": {
+          "type": "integer"
+        },
+        "us_house": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "precincts",
+        "state_rep",
+        "state_senate",
+        "gov_council",
+        "us_house"
+      ],
+      "title": "MunicipalityCounts",
+      "type": "object"
+    },
+    "Office": {
+      "additionalProperties": false,
+      "properties": {
+        "current_boundaries_since": {
+          "description": "First regular election held under the current boundaries.",
+          "type": "string"
+        },
+        "district_count": {
+          "type": "integer"
+        },
+        "id": {
+          "enum": [
+            "state-rep",
+            "state-senate",
+            "gov-council",
+            "us-house"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "district_count",
+        "current_boundaries_since"
+      ],
+      "title": "Office",
+      "type": "object"
+    },
+    "OfficeElectionsFile": {
+      "additionalProperties": false,
+      "properties": {
+        "current_boundaries_since": {
+          "type": "string"
+        },
+        "districts": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/Election"
+            },
+            "type": "array"
+          },
+          "description": "Newest first, by district id.",
+          "type": "object"
+        },
+        "office": {
+          "enum": [
+            "state-rep",
+            "state-senate",
+            "gov-council",
+            "us-house"
+          ],
+          "type": "string"
+        },
+        "schema_version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "office",
+        "current_boundaries_since",
+        "districts"
+      ],
+      "title": "OfficeElectionsFile",
+      "type": "object"
+    },
+    "OverlapPair": {
+      "additionalProperties": false,
+      "properties": {
+        "a_layer": {
+          "enum": [
+            "precinct",
+            "city-town",
+            "state-rep",
+            "state-senate",
+            "gov-council",
+            "us-house"
+          ],
+          "type": "string"
+        },
+        "b_layer": {
+          "enum": [
+            "precinct",
+            "city-town",
+            "state-rep",
+            "state-senate",
+            "gov-council",
+            "us-house"
+          ],
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/OverlapRow"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "a_layer",
+        "b_layer",
+        "rows"
+      ],
+      "title": "OverlapPair",
+      "type": "object"
+    },
+    "OverlapRow": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "a_within_b": {
+          "description": "Every precinct piece of a is in b.",
+          "type": "boolean"
+        },
+        "b": {
+          "type": "string"
+        },
+        "b_within_a": {
+          "type": "boolean"
+        },
+        "population": {
+          "type": "integer"
+        },
+        "precincts": {
+          "description": "Precinct pieces the two features share.",
+          "type": "integer"
+        },
+        "share_of_a": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Shared population over a's population."
+        },
+        "share_of_b": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Shared population over b's population."
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "precincts",
+        "population",
+        "share_of_a",
+        "share_of_b",
+        "a_within_b",
+        "b_within_a"
+      ],
+      "title": "OverlapRow",
+      "type": "object"
+    },
+    "OverlapsFile": {
+      "additionalProperties": false,
+      "properties": {
+        "census_year": {
+          "type": "integer"
+        },
+        "pairs": {
+          "items": {
+            "$ref": "#/$defs/OverlapPair"
+          },
+          "type": "array"
+        },
+        "schema_version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "census_year",
+        "pairs"
+      ],
+      "title": "OverlapsFile",
+      "type": "object"
+    },
+    "Precinct": {
+      "additionalProperties": false,
+      "properties": {
+        "city_town": {
+          "type": "string"
+        },
+        "demographics": {
+          "$ref": "#/$defs/Demographics"
+        },
+        "districts": {
+          "$ref": "#/$defs/PrecinctDistricts"
+        },
+        "id": {
+          "type": "string"
+        },
+        "municipality": {
+          "description": "City or town identifier.",
+          "type": "string"
+        },
+        "name": {
+          "description": "e.g. \"Boston Ward 6 Precinct 9\".",
+          "type": "string"
+        },
+        "precinct": {
+          "type": "string"
+        },
+        "presidential": {
+          "items": {
+            "$ref": "#/$defs/PresidentialYear"
+          },
+          "type": "array"
+        },
+        "pvi": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pvi"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null when a presidential year has no votes."
+        },
+        "short_name": {
+          "description": "e.g. \"6-9\", or \"1\" without a ward.",
+          "type": "string"
+        },
+        "ward": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null in towns without wards."
+        }
+      },
+      "required": [
+        "id",
+        "municipality",
+        "city_town",
+        "ward",
+        "precinct",
+        "name",
+        "short_name",
+        "districts",
+        "pvi",
+        "presidential",
+        "demographics"
+      ],
+      "title": "Precinct",
+      "type": "object"
+    },
+    "PrecinctDistricts": {
+      "additionalProperties": false,
+      "properties": {
+        "gov_council": {
+          "type": "string"
+        },
+        "state_rep": {
+          "type": "string"
+        },
+        "state_senate": {
+          "type": "string"
+        },
+        "us_house": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "state_rep",
+        "state_senate",
+        "gov_council",
+        "us_house"
+      ],
+      "title": "PrecinctDistricts",
+      "type": "object"
+    },
+    "PrecinctsFile": {
+      "additionalProperties": false,
+      "properties": {
+        "census_year": {
+          "type": "integer"
+        },
+        "precincts": {
+          "items": {
+            "$ref": "#/$defs/Precinct"
+          },
+          "type": "array"
+        },
+        "pvi_year": {
+          "type": "integer"
+        },
+        "schema_version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "census_year",
+        "pvi_year",
+        "precincts"
+      ],
+      "title": "PrecinctsFile",
+      "type": "object"
+    },
+    "PresidentialYear": {
+      "additionalProperties": false,
+      "properties": {
+        "dem_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Democratic share of the two-party vote."
+        },
+        "dem_votes": {
+          "type": "integer"
+        },
+        "gop_votes": {
+          "type": "integer"
+        },
+        "pvi": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pvi"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null when there is no earlier election to pair with."
+        },
+        "year": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "year",
+        "dem_votes",
+        "gop_votes",
+        "dem_share",
+        "pvi"
+      ],
+      "title": "PresidentialYear",
+      "type": "object"
+    },
+    "Pvi": {
+      "additionalProperties": false,
+      "description": "Partisan Voting Index.",
+      "properties": {
+        "label": {
+          "description": "\"D+15\", \"R+3\", or \"EVEN\".",
+          "type": "string"
+        },
+        "value": {
+          "description": "Points of partisan lean; positive leans Democratic.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "title": "Pvi",
+      "type": "object"
+    },
+    "PviYear": {
+      "additionalProperties": false,
+      "properties": {
+        "current_boundaries": {
+          "description": "False for years that describe the same-named district before the redistricting year.",
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "year": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "year",
+        "value",
+        "label",
+        "current_boundaries"
+      ],
+      "title": "PviYear",
+      "type": "object"
+    },
+    "Summary": {
+      "additionalProperties": false,
+      "properties": {
+        "effective_date": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "effective_date"
+      ],
+      "title": "Summary",
+      "type": "object"
+    },
+    "TopologyFile": {
+      "additionalProperties": false,
+      "properties": {
+        "arcs": {
+          "items": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "objects": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TopologyObject"
+          },
+          "type": "object"
+        },
+        "transform": {
+          "$ref": "#/$defs/TopologyTransform"
+        },
+        "type": {
+          "const": "Topology",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "transform",
+        "arcs",
+        "objects"
+      ],
+      "title": "TopologyFile",
+      "type": "object"
+    },
+    "TopologyGeometry": {
+      "additionalProperties": false,
+      "properties": {
+        "arcs": {
+          "description": "Arc indexes, nested as in TopoJSON.",
+          "items": {},
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "properties": {
+          "$ref": "#/$defs/LabelPoint"
+        },
+        "type": {
+          "enum": [
+            "Polygon",
+            "MultiPolygon"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "arcs",
+        "properties"
+      ],
+      "title": "TopologyGeometry",
+      "type": "object"
+    },
+    "TopologyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "geometries": {
+          "items": {
+            "$ref": "#/$defs/TopologyGeometry"
+          },
+          "type": "array"
+        },
+        "type": {
+          "const": "GeometryCollection",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "geometries"
+      ],
+      "title": "TopologyObject",
+      "type": "object"
+    },
+    "TopologyTransform": {
+      "additionalProperties": false,
+      "properties": {
+        "scale": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "translate": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "scale",
+        "translate"
+      ],
+      "title": "TopologyTransform",
+      "type": "object"
+    },
+    "Winner": {
+      "additionalProperties": false,
+      "properties": {
+        "city_town": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "party": {
+          "type": "string"
+        },
+        "party_code": {
+          "enum": [
+            "D",
+            "R",
+            "O"
+          ],
+          "type": "string"
+        },
+        "percent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Share of the vote, from 0 to 1."
+        },
+        "role": {
+          "description": "Which candidate column the winner is in.",
+          "enum": [
+            "dem",
+            "gop",
+            "third_party",
+            "write_in",
+            "other"
+          ],
+          "type": "string"
+        },
+        "votes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "party",
+        "city_town",
+        "votes",
+        "percent",
+        "party_code",
+        "role"
+      ],
+      "title": "Winner",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Every data file the atlas loads, keyed by kind. Generated from pipeline/src/mapoli_data/contract.py; do not edit.",
+  "properties": {
+    "districts": {
+      "$ref": "#/$defs/DistrictsFile"
+    },
+    "elections": {
+      "$ref": "#/$defs/OfficeElectionsFile"
+    },
+    "manifest": {
+      "$ref": "#/$defs/Manifest"
+    },
+    "municipalities": {
+      "$ref": "#/$defs/MunicipalitiesFile"
+    },
+    "overlaps": {
+      "$ref": "#/$defs/OverlapsFile"
+    },
+    "precincts": {
+      "$ref": "#/$defs/PrecinctsFile"
+    },
+    "topology": {
+      "$ref": "#/$defs/TopologyFile"
+    }
+  },
+  "required": [
+    "manifest",
+    "districts",
+    "municipalities",
+    "overlaps",
+    "precincts",
+    "elections",
+    "topology"
+  ],
+  "title": "AtlasData",
+  "type": "object"
+}

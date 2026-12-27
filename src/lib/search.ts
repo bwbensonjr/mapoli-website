@@ -1,0 +1,186 @@
+// Name search over cities and towns, districts, and incumbents.
+//
+// Text is compared in a simplified form: lowercase, with punctuation removed
+// and "&" read as "and". Each name is also indexed with its ordinals turned
+// into numerals ("Twenty-First" and "21st" both become "21"), so "1st suffolk"
+// finds "First Suffolk" while "fir" still finds it by its spelled-out name.
+//
+// Ranking: an exact match first, then a match at the start of the name, then a
+// match at the start of a later word, then names that contain every query
+// word as the start of some word, in any order.
+import type { Atlas } from "./data/atlas";
+import { FEATURE_KINDS, MEMBER_TITLES, OFFICE_NAMES, OFFICE_IDS, type OfficeId } from "./layers";
+
+const UNITS: Record<string, number> = {
+  first: 1,
+  second: 2,
+  third: 3,
+  fourth: 4,
+  fifth: 5,
+  sixth: 6,
+  seventh: 7,
+  eighth: 8,
+  ninth: 9,
+};
+const ORDINALS: Record<string, number> = {
+  ...UNITS,
+  tenth: 10,
+  eleventh: 11,
+  twelfth: 12,
+  thirteenth: 13,
+  fourteenth: 14,
+  fifteenth: 15,
+  sixteenth: 16,
+  seventeenth: 17,
+  eighteenth: 18,
+  nineteenth: 19,
+  twentieth: 20,
+  thirtieth: 30,
+  fortieth: 40,
+};
+const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40 };
+const NUMERIC_ORDINAL = /^(\d+)(?:st|nd|rd|th)$/;
+
+/** Lowercase, "&" as "and", no apostrophes, other punctuation as spaces. */
+export function simplify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/['\u2019]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** `simplify`, with ordinal words and numbers turned into numerals. */
+export function numeralForm(text: string): string {
+  const words = simplify(text).split(" ").filter(Boolean);
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    const next = words[i + 1];
+    if (word in TENS && next !== undefined && next in UNITS) {
+      out.push(String(TENS[word] + UNITS[next]));
+      i++;
+    } else if (word in ORDINALS) {
+      out.push(String(ORDINALS[word]));
+    } else {
+      out.push(NUMERIC_ORDINAL.exec(word)?.[1] ?? word);
+    }
+  }
+  return out.join(" ");
+}
+
+export type ResultKind = "municipality" | "district" | "incumbent";
+
+export interface SearchEntry {
+  /** The feature that choosing this result selects. */
+  id: string;
+  kind: ResultKind;
+  label: string;
+  detail: string;
+  /** Simplified names to match against. */
+  forms: string[];
+  /** Words that also count for matching every query word in any order. */
+  words: string[];
+  /** Tie-break order within a rank. */
+  order: number;
+}
+
+export interface SearchResult {
+  entry: SearchEntry;
+  rank: number;
+}
+
+export function buildIndex(atlas: Atlas): SearchEntry[] {
+  const entries: SearchEntry[] = [];
+  const add = (entry: Omit<SearchEntry, "order" | "words">, extra: string[] = []) => {
+    const words = new Set<string>();
+    for (const text of [...entry.forms, ...extra]) for (const w of text.split(" ")) if (w) words.add(w);
+    entries.push({ ...entry, words: [...words], order: entries.length });
+  };
+
+  for (const town of atlas.municipalities) {
+    add({
+      id: town.id,
+      kind: "municipality",
+      label: town.name,
+      detail: town.county ? `City or town, ${town.county} County` : "City or town",
+      forms: forms(town.name),
+    });
+  }
+  const byOffice = (office: OfficeId) => atlas.districtsOf(office);
+  for (const office of OFFICE_IDS) {
+    for (const d of byOffice(office)) {
+      const party = d.incumbent.party_code;
+      add(
+        {
+          id: d.id,
+          kind: "district",
+          label: d.short_name,
+          detail: `${FEATURE_KINDS[office]}, ${d.incumbent.name} (${party})`,
+          forms: forms(d.name, d.short_name),
+        },
+        [simplify(OFFICE_NAMES[office])],
+      );
+    }
+  }
+  for (const office of OFFICE_IDS) {
+    for (const d of byOffice(office)) {
+      add(
+        {
+          id: d.id,
+          kind: "incumbent",
+          label: d.incumbent.name,
+          detail: `${MEMBER_TITLES[office]}, ${d.short_name} (${d.incumbent.party_code})`,
+          forms: forms(d.incumbent.name),
+        },
+        [simplify(OFFICE_NAMES[office]), simplify(MEMBER_TITLES[office])],
+      );
+    }
+  }
+  return entries;
+}
+
+export function search(index: SearchEntry[], query: string, limit = 10): SearchResult[] {
+  const queries = [...new Set([simplify(query), numeralForm(query)])].filter(Boolean);
+  if (queries.length === 0) return [];
+  const results: SearchResult[] = [];
+  for (const entry of index) {
+    let best: number | null = null;
+    for (const q of queries) {
+      const rank = matchRank(entry, q);
+      if (rank !== null && (best === null || rank < best)) best = rank;
+    }
+    if (best !== null) results.push({ entry, rank: best });
+  }
+  results.sort((a, b) => a.rank - b.rank || a.entry.order - b.entry.order);
+  return results.slice(0, limit);
+}
+
+function matchRank(entry: SearchEntry, query: string): number | null {
+  let best: number | null = null;
+  for (const form of entry.forms) {
+    let rank: number | null = null;
+    if (form === query) rank = 0;
+    else if (form.startsWith(query)) rank = 1;
+    else if (form.includes(` ${query}`)) rank = 2;
+    if (rank !== null && (best === null || rank < best)) best = rank;
+  }
+  if (best !== null) return best;
+  const tokens = query.split(" ");
+  if (tokens.length > 1 && tokens.every((t) => entry.words.some((w) => w.startsWith(t)))) {
+    return 3;
+  }
+  return null;
+}
+
+function forms(...names: string[]): string[] {
+  const out = new Set<string>();
+  for (const name of names) {
+    out.add(simplify(name));
+    out.add(numeralForm(name));
+  }
+  return [...out];
+}

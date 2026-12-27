@@ -1,0 +1,127 @@
+# Builds the atlas data from the published ma-election-db, checks everything,
+# and deploys the site to GitHub Pages.
+#
+# - A push to main always builds and deploys.
+# - The daily schedule and a manual run first compare the inputs with the
+#   deployed data/manifest.json. When nothing changed, the build job ends
+#   successfully without uploading, and nothing is deployed. A manual run with
+#   "force" skips the comparison.
+# - A failure at any step stops the build job before the upload, so the live
+#   site keeps its last successful deployment.
+name: Build and deploy the atlas
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Daily at 10:17 UTC: off the hour, when scheduled runs are less delayed.
+    - cron: "17 10 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Build and deploy even if the inputs are unchanged"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One deployment at a time. A queued run waits rather than cancelling one in
+# progress, so a deployment is never cut off halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UV_LOCKED: "1"
+    outputs:
+      # "false" only when the comparison ran and found nothing changed.
+      deploy: ${{ steps.check.outputs.changed != 'false' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # npm comes first: the data build runs the pinned mapshaper from
+      # node_modules.
+      - name: Install dependencies
+        run: |
+          npm ci
+          uv sync --project pipeline
+
+      - name: Find the site URL
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Compare the inputs with the deployed site
+        id: check
+        if: github.event_name != 'push' && !inputs.force
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: uv run --project pipeline mapoli-data check --site-url "$SITE_URL" --github-output
+
+      - name: Build the data
+        if: steps.check.outputs.changed != 'false'
+        env:
+          CHECKED: ${{ steps.check.outcome }}
+        run: |
+          args=(--out public/data)
+          # Reuse the inputs the comparison just downloaded.
+          if [ "$CHECKED" = "success" ]; then args+=(--reuse-inputs); fi
+          uv run --project pipeline mapoli-data build "${args[@]}"
+
+      - name: Test the pipeline
+        if: steps.check.outputs.changed != 'false'
+        run: |
+          uv run --project pipeline ruff check pipeline
+          uv run --project pipeline ruff format --check pipeline
+          uv run --project pipeline pytest pipeline
+
+      - name: Check and test the app
+        if: steps.check.outputs.changed != 'false'
+        run: npm run check
+
+      - name: Check that the data contract and app types are up to date
+        if: steps.check.outputs.changed != 'false'
+        run: |
+          uv run --project pipeline mapoli-data schema
+          npm run types
+          git diff --exit-code -- contract src/lib/data/types.ts
+
+      - name: Build the app
+        if: steps.check.outputs.changed != 'false'
+        run: npm run build
+
+      - name: Upload the site
+        if: steps.check.outputs.changed != 'false'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -57,9 +57,9 @@ within 1% of the area of ma-election-db's official 2021 district geometry,
 measured before simplification. Otherwise the build SHALL fail, unless the
 difference is caused by a listed known gap, which the build reports.
 
-#### Scenario: Chelmsford precincts 5A and 5B
-- **WHEN** the swapped Chelmsford 5A and 5B assignments push Second and Sixteenth Middlesex outside the 1% tolerance, and the gap is listed
-- **THEN** the build continues and reports both districts with their area differences
+#### Scenario: Listed mismatch
+- **WHEN** an upstream precinct error pushes a district outside the 1% tolerance, and a known gap lists that district
+- **THEN** the build continues and reports the district with its area difference
 
 #### Scenario: New mismatch
 - **WHEN** a district's derived area differs from its official area by more than 1% and no listed gap explains it

@@ -135,18 +135,22 @@ None. This repo has no specs yet.
   - Node: svelte, vite, typescript, leaflet, topojson-client, vitest, and
     mapshaper (a development dependency, used only for geometry)
 - **Upstream:** The site reads ma-election-db's published files over HTTPS and
-  changes nothing there. The pipeline works around five data gaps and reports
-  them instead of fixing them upstream:
+  changes nothing there. The pipeline works around these data gaps and
+  reports them instead of fixing them upstream:
   - Boston Ward 6 Precinct 12A has geometry but no population and no row in
     the precinct-to-district table, and it lies outside every official
     district. It is probably harbor water.
-  - Chelmsford precincts 5A and 5B each lie inside the State Rep district the
-    other is assigned to. Either the geometry labels or the district
-    assignments are swapped. The swap changes the area of Second and
-    Sixteenth Middlesex by about 1.4 square miles.
+  - Chelmsford precincts 5A and 5B had swapped shapes, which changed the
+    area of Second and Sixteenth Middlesex by about 1.4 square miles.
+    ma-election-db corrected them on 2026-12-27, so the pipeline no longer
+    lists this gap.
   - State Senate names use "&" in some files and "and" in others.
   - U.S. House districts appear as "1" in some files and "First" in others.
   - City/town demographics have no area and no density type.
+  - The district PVI file's 2008-2020 State Rep and Senate values describe
+    the pre-2021 districts. Its State Rep names with two-digit ordinals were
+    also garbled before 2024 ("1Eighth Essex" for Eighteenth Essex), until
+    ma-election-db fixed them on 2026-12-27.
 - **Repository settings:** GitHub Pages must be turned on with GitHub Actions
   as its source. It is off today.
 - **mapoli.us:** Unaffected. District identifiers reuse its URL slugs (for

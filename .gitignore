@@ -1,2 +1,16 @@
 *~
 .DS_Store
+
+# Node and the app build
+node_modules/
+dist/
+
+# Pipeline output and run cache
+public/data/
+.cache/
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/

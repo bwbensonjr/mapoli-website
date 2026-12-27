@@ -36,3 +36,100 @@ A Massachusetts legislative district atlas
 - What is the legislative history and partisan lean (PVI) of a
   legislative district or municipality?
 - What are the State Representative districts for the City of Boston.
+
+## Development
+
+The repository has two parts that meet at a data contract:
+
+- `pipeline/`: `mapoli-data`, a Python (uv) project that builds the atlas's
+  data files from the published
+  [ma-election-db](https://bwbensonjr.github.io/ma-election-db/data/) and
+  validates them. See [`pipeline/README.md`](pipeline/README.md).
+- `src/`: the Svelte, TypeScript, and Leaflet app, built with Vite.
+- `contract/`: the JSON Schema for the data files. The app's types in
+  `src/lib/data/types.ts` are generated from it.
+
+You need [uv](https://docs.astral.sh/uv/) and Node.js 22.12 or later (or 24).
+Run every command from the repo root.
+
+```bash
+npm ci
+uv run --project pipeline mapoli-data build --out public/data
+npm run dev
+```
+
+`npm ci` installs the app's dependencies and the mapshaper version that the
+data build uses. `mapoli-data build` downloads the inputs into `.cache/` and
+writes the data files to `public/data/`, which is not committed. `npm run dev`
+serves the atlas at http://localhost:5173/ with that data.
+
+Before committing, run the checks that CI runs:
+
+```bash
+npm run check
+uv run --project pipeline pytest pipeline
+```
+
+`npm run check` runs svelte-check, which fails on any warning, and the Vitest
+tests. `npm run build` writes the site, including `public/data/`, to `dist/`.
+
+After changing the pipeline's data models, regenerate the contract and the
+app's types, and commit both:
+
+```bash
+uv run --project pipeline mapoli-data schema
+npm run types
+```
+
+## Deployment
+
+The atlas is served by GitHub Pages at
+https://bwbensonjr.github.io/mapoli-website/ and deployed by the workflow
+`.github/workflows/site.yml` ("Build and deploy the atlas").
+
+Turn on Pages once: in the repository's **Settings > Pages**, set **Source**
+to **GitHub Actions**. Until then the workflow fails at its "Find the site
+URL" step.
+
+The workflow runs:
+
+- **On every push to `main`.** It always builds and deploys.
+- **Daily at 10:17 UTC.** It first compares the inputs, the summaries in
+  force, and the pipeline version with the deployed `data/manifest.json`. If
+  nothing changed, it stops without deploying.
+- **When started by hand.** From the Actions tab, choose "Build and deploy
+  the atlas", then **Run workflow**. It compares first, as the daily run
+  does. To build and deploy even when nothing changed, tick "Build and deploy
+  even if the inputs are unchanged", or run:
+
+  ```bash
+  gh workflow run site.yml -f force=true
+  ```
+
+Each run builds the data, runs the pipeline's lint and tests, runs
+`npm run check`, confirms that the contract and app types are up to date,
+builds the app, uploads `dist/`, and deploys it. A failure at any step stops
+the run before the upload, so the live site keeps its last successful
+deployment.
+
+Reading a run's log:
+
+- **Compare the inputs with the deployed site** prints `unchanged`, or
+  `changed` with one line for each difference. After `unchanged`, the
+  remaining build steps and the whole deploy job show as skipped. Push runs
+  and forced runs skip this step.
+- **Build the data** prints the known gaps that applied, any warnings, and
+  the raw and gzipped size of each data file, ending with the gzipped size of
+  the startup data. A build that fails says why on its last line.
+- **Deploy to GitHub Pages**, in the deploy job, links to the deployed site.
+
+To follow runs from a terminal, list them, then show the log of a failed
+step (`gh run view` asks which run when you give no run ID):
+
+```bash
+gh run list --workflow site.yml
+```
+
+```bash
+gh run view --log-failed
+```

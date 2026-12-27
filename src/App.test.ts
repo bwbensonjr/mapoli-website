@@ -1,0 +1,164 @@
+import { render, screen, within } from "@testing-library/svelte";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, test, vi } from "vitest";
+import App from "./App.svelte";
+import { DataLoader } from "./lib/data/loader";
+import {
+  districtsFile,
+  election,
+  EMPTY_TOPOLOGY,
+  FakeHistory,
+  MANIFEST,
+  municipalitiesFile,
+  OVERLAPS,
+  precinct,
+  precinctsFile,
+} from "./test/fixtures";
+
+// Leaflet needs a real canvas; the map is checked in the browser instead.
+vi.mock("./lib/map/MapView.svelte", async () => ({ default: (await import("./test/Empty.svelte")).default }));
+
+const BASE = "https://atlas.test/mapoli-website/";
+
+function dataFiles(): Record<string, unknown> {
+  return {
+    "manifest.json": MANIFEST,
+    "boundaries.topojson": EMPTY_TOPOLOGY,
+    "districts.json": districtsFile(),
+    "municipalities.json": municipalitiesFile(),
+    "overlaps.json": { census_year: 2024, pairs: OVERLAPS, schema_version: 1 },
+    "precincts.json": precinctsFile([
+      precinct("boston", "Boston", "6", "9"),
+      precinct("boston", "Boston", "6", "10"),
+    ]),
+    "elections/state-rep.json": {
+      current_boundaries_since: "2022-11-08",
+      office: "state-rep",
+      schema_version: 1,
+      districts: {
+        "state-rep/tenth-suffolk": [
+          election({ date: "2024-11-05", gop: null }),
+          election({ date: "1994-11-08", current_boundaries: false }),
+        ],
+      },
+    },
+  };
+}
+
+function setup(hash = "", failing = new Set<string>()) {
+  const data = dataFiles();
+  const fetcher = vi.fn(async (url: string) => {
+    const path = url.slice(`${BASE}data/`.length);
+    if (failing.has(path) || !(path in data)) return new Response("unavailable", { status: 503 });
+    return new Response(JSON.stringify(data[path]));
+  });
+  const history = new FakeHistory(hash);
+  render(App, { loader: new DataLoader(BASE, fetcher), history });
+  const fetched = () => fetcher.mock.calls.map(([url]) => url.slice(`${BASE}data/`.length));
+  return { history, fetched, failing, user: userEvent.setup() };
+}
+
+const tableRows = (name: string) => within(screen.getByRole("table", { name })).getAllByRole("row").slice(1);
+
+describe("the atlas", () => {
+  test("first visit: the State Representative table, from the startup files only", async () => {
+    const { fetched } = setup();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading the atlas");
+    await screen.findByRole("heading", { name: "State Representative districts" });
+    expect(tableRows("State Representative districts, incumbents, and PVI")).toHaveLength(4);
+    expect(fetched().sort()).toEqual([
+      "boundaries.topojson",
+      "districts.json",
+      "manifest.json",
+      "municipalities.json",
+      "overlaps.json",
+    ]);
+  });
+
+  test("choosing a row selects the district, adds history, and Escape clears it", async () => {
+    const { history, user } = setup();
+    await user.click(await screen.findByRole("button", { name: "10th Suffolk" }));
+    expect(screen.getByRole("heading", { level: 2, name: "10th Suffolk" })).toHaveFocus();
+    expect(history.hash()).toBe("#/state-rep/tenth-suffolk");
+    expect(history.pushes).toBe(1);
+    const overview = screen.getByRole("tabpanel");
+    expect(overview).toHaveTextContent("Tenth Suffolk");
+    expect(overview).toHaveTextContent("William MacGregor (Democratic), Boston");
+    expect(overview).toHaveTextContent("D+20");
+
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("heading", { name: "State Representative districts" })).toBeInTheDocument();
+    expect(history.hash()).toBe("");
+  });
+
+  test("Close clears the selection and moves the focus to the overview heading", async () => {
+    const { history, user } = setup("#/state-rep/tenth-suffolk");
+    await screen.findByRole("heading", { level: 2, name: "10th Suffolk" });
+    await user.click(screen.getByRole("button", { name: "Close details" }));
+    expect(history.hash()).toBe("");
+    expect(screen.getByRole("heading", { level: 2, name: "State Representative districts" })).toHaveFocus();
+  });
+
+  test("Back returns to the previous selection with its tab", async () => {
+    const { history, user } = setup();
+    const search = await screen.findByRole("combobox", { name: /^Search/ });
+    await user.type(search, "boston{Enter}");
+    await user.click(screen.getByRole("tab", { name: "Voting" }));
+    await user.type(search, "macgregor{Enter}");
+    expect(screen.getByRole("heading", { level: 2, name: "10th Suffolk" })).toBeInTheDocument();
+    history.back();
+    expect(await screen.findByRole("heading", { level: 2, name: "Boston" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Voting" })).toHaveAttribute("aria-selected", "true");
+    expect(history.hash()).toBe("#/city-town/boston?tab=voting");
+  });
+
+  test("the Elections tab loads on demand and offers a retry when it fails", async () => {
+    const { failing, fetched, user } = setup("#/state-rep/tenth-suffolk", new Set(["elections/state-rep.json"]));
+    await user.click(await screen.findByRole("tab", { name: "Elections" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load the State Representative election history (data/elections/state-rep.json): HTTP 503.",
+    );
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    failing.clear();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    const current = await screen.findByRole("table", { name: /current boundaries/ });
+    expect(within(current).getAllByRole("row")).toHaveLength(2);
+    expect(screen.getByText(/Elections before Nov 8, 2022 were held under earlier boundaries/)).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: /earlier boundaries/ })).toHaveTextContent("Nov 8, 1994");
+    expect(fetched().filter((f) => f === "elections/state-rep.json")).toHaveLength(2);
+  });
+
+  test("an unknown feature in a URL is reported and the rest of the view applies", async () => {
+    setup("#/state-rep/nowhere?base=city-town");
+    expect(await screen.findByRole("alert")).toHaveTextContent('No feature named "state-rep/nowhere" was found.');
+    expect(screen.getByRole("heading", { name: "Cities and towns" })).toBeInTheDocument();
+  });
+
+  test("a failed startup load names the file and can be retried", async () => {
+    const { failing, user } = setup("", new Set(["districts.json"]));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load the district data (data/districts.json)");
+    failing.clear();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("heading", { name: "State Representative districts" })).toBeInTheDocument();
+  });
+
+  test("keyboard only: search for a town, open its tabs, and choose a district", async () => {
+    const { user } = setup();
+    await screen.findByRole("heading", { name: "State Representative districts" });
+    await user.tab();
+    expect(screen.getByRole("combobox", { name: /^Search/ })).toHaveFocus();
+    await user.keyboard("bost{Enter}");
+    expect(screen.getByRole("heading", { level: 2, name: "Boston" })).toBeInTheDocument();
+
+    for (let i = 0; i < 20 && document.activeElement?.getAttribute("role") !== "tab"; i++) await user.tab();
+    expect(document.activeElement).toHaveAccessibleName("Overview");
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Districts" })).toHaveAttribute("aria-selected", "true");
+    await screen.findByRole("table", { name: "State Representative districts in Boston" });
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("6-9, 6-10");
+
+    for (let i = 0; i < 20 && document.activeElement?.textContent !== "1st Suffolk"; i++) await user.tab();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("heading", { level: 2, name: "1st Suffolk" })).toHaveFocus();
+  });
+});

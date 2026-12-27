@@ -33,8 +33,10 @@ approach.
   difference:
   - Boston `6-12A` lies outside every official district and makes First
     Suffolk (Rep and Senate) look 0.3 square miles too large.
-  - The Chelmsford `5A` and `5B` assignments are swapped, which moves about
+  - The Chelmsford `5A` and `5B` shapes were swapped, which moved about
     1.4 square miles between Second and Sixteenth Middlesex.
+    ma-election-db corrected this on 2026-12-27
+    (bwbensonjr/ma-election-db#2).
 - Recomputing 2024 district PVI from precinct votes matches ma-election-db's
   published values to within 0.013 points for every district.
 
@@ -154,8 +156,9 @@ shapes.
 - The pure-Python `topojson` package: one runtime, but slower, and dissolving
   first with shapely unions can move shared vertices.
 - Using the official district GeoJSON files: their borders would not line up
-  with precincts and towns, and Chelmsford 5A/5B would be drawn in one
-  district but counted in another.
+  with precincts and towns, and an upstream precinct error like the
+  Chelmsford 5A/5B swap would draw a piece in one district but count it in
+  another.
 - Using mapoli's `city_town_2024.geojson` for towns: ma-election-db does not
   publish it, and it would not share borders with districts.
 
@@ -211,7 +214,9 @@ To make output deterministic:
 
 - rows sort by canonical identifier, or by district number within an office
 - JSON keys are sorted
-- floats are rounded: shares to 4 decimals, PVI to 2, areas to 2
+- floats are rounded: shares to 4 decimals, PVI to 2, and areas to 4
+  significant figures, so the smallest precinct pieces (about 0.0005 square
+  miles) stay above zero
 - only the manifest records a time
 
 *Alternative considered:* the browser reads ma-election-db's CSVs and GeoJSON
@@ -304,10 +309,13 @@ settings, with GitHub Actions as the source.
     data.
   - Party uses fixed colors for D, R, and other.
   - The legend is built from the same scale objects as the map.
-- **Basemap.** CARTO Positron raster tiles, light enough to sit under shaded
-  layers, with attribution. The tile URL is a single constant. OpenStreetMap
-  standard tiles were rejected because their colors compete with the shading
-  and their usage policy discourages this kind of use.
+- **Basemap.** Esri World Light Gray Canvas raster tiles, light enough to sit
+  under shaded layers, with attribution. They need no key and draw through
+  zoom 16; Leaflet enlarges zoom-16 tiles beyond that. The tile URL is a
+  single constant. CARTO Positron was the first choice, but it now stamps
+  "API KEY REQUIRED" across keyless tiles. OpenStreetMap standard tiles were
+  rejected because their colors compete with the shading and their usage
+  policy discourages this kind of use.
 - **Panel.**
   - Tabs follow the ARIA tabs pattern.
   - One reusable table component handles sorting, filtering, row counts, row
@@ -337,12 +345,24 @@ settings, with GitHub Actions as the source.
 
 `pipeline/known_gaps.yaml` lists upstream problems. Each entry has an `id`, a
 `kind`, the affected `records`, a `treatment`, a `reason`, and an optional
-`upstream` link. It starts with two entries:
+`upstream` link. It has one entry:
 
 | id | kind | treatment |
 |---|---|---|
 | `boston-6-12a` | precinct missing from table | `exclude`: drop the piece from every layer. It has no population, votes, or district. Excluding it also brings First Suffolk (Rep and Senate) back within the area tolerance |
-| `chelmsford-5a-5b` | area mismatch for `state-rep/second-middlesex` and `state-rep/sixteenth-middlesex` | `accept`: build as published and report the differences |
+
+A second entry, `chelmsford-5a-5b` (area mismatch, `accept`), covered the
+swapped Chelmsford 5A and 5B precinct shapes, which put Second and Sixteenth
+Middlesex outside the area tolerance, until ma-election-db corrected them on
+2026-12-27 (bwbensonjr/ma-election-db#2). The build then warned that the
+entry no longer applied, and it was removed.
+
+A third entry, `pvi-garbled-ordinals`, covered the district PVI file's
+garbled State Rep names with two-digit ordinals (`1Eighth Essex` for
+Eighteenth Essex) until ma-election-db fixed them on 2026-12-27 (commit
+`ee580bb`). The fallback it used stays: a PVI row that matches a district
+only by its `district_display` is a `district-name-resolved-by-display` gap,
+which fails the build unless it is listed.
 
 Every listed gap that applied is copied into the manifest and the build log.
 An entry that no longer applies produces a warning, not a failure.
@@ -354,8 +374,11 @@ An entry that no longer applies produces a warning, not a failure.
 - Names from every source go through one normalizer: trim, "&" becomes
   "and", and U.S. House numerals become ordinal words. The result is then
   looked up in that set.
-- Display names come from the PVI file's `district_display` (for example
-  "10th Suffolk"). Formal names use "and".
+- Short names replace ordinal words with numerals ("Tenth Suffolk" becomes
+  "10th Suffolk"), which matches the PVI file's `district_display` for State
+  Rep and Senate. The PVI file gives U.S. House districts only a numeral
+  ("1"), so Governor's Council and U.S. House districts are named "Eighth
+  District" and "8th District". Formal names use "and".
 - Slugs follow mapoli.us `district_slug()`:
   - lowercase
   - "&" becomes "and"
@@ -367,6 +390,12 @@ An entry that no longer applies produces a warning, not a failure.
   or `<town>-<pct>` when the ward is `-`.
 - Election rows for names outside the current set are dropped (for example
   U.S. House 10). A current-cycle input with an unknown name fails the build.
+- The PVI file's years after the redistricting year (2022 and 2024) are
+  current-cycle input. Its earlier years (2008–2020) describe the pre-2021
+  districts: they include `Fourth Berkshire` and the old Senate names, and
+  lack `Nineteenth Worcester`. Rows for districts that no longer exist are
+  dropped, like elections. Each PVI history year records whether it used the
+  current boundaries.
 
 ### 10. Politics and demographics rules
 
@@ -420,7 +449,7 @@ An entry that no longer applies produces a warning, not a failure.
 - [Two toolchains (uv and npm) in one repo and in CI] → Both lockfiles are
   committed, mapshaper is pinned, and the generated contract is checked in
   CI.
-- [CARTO tile terms or availability] → The tile URL is one constant, data
+- [Esri tile terms or availability] → The tile URL is one constant, data
   layers draw without tiles, and OpenStreetMap is the fallback.
 - [Leaflet slows down with precincts plus overlays] → Canvas renderer,
   precincts on demand, and a simplification tuned to the budget.
@@ -446,13 +475,13 @@ experiment offline, turn off Pages. Neither affects mapoli.us.
 ## Open Questions
 
 - **What boundaries do ma-election-db's 2008–2020 State Rep and Senate PVI
-  values describe?** They are published under post-2021 district names, but
-  their source file in mapoli has no documented origin. Until this is
-  answered, the district Overview captions the PVI history only as
-  ma-election-db's series. If the values turn out to describe earlier
-  boundaries, the caption can say so later without changing anything else.
-- **Where should the Chelmsford 5A/5B fix go?** The precinct geometry and the
-  precinct table agree with each other but not with the official State Rep
-  map. So either the polygon labels or the assignments are wrong, in
-  ma-election-db's inputs or in mapoli's `pvi/` files. The known-gaps entry
-  covers it until it is fixed upstream.
+  values describe?** Answered during implementation: the pre-2021 districts.
+  Those years name districts that the 2021 map dropped (`Fourth Berkshire`,
+  `First Middlesex and Norfolk`) and lack the one it added
+  (`Nineteenth Worcester`). The district Overview captions the PVI history as
+  ma-election-db's series and marks 2008–2020 as the same-named district
+  under its pre-2021 boundaries.
+- **Where should the Chelmsford 5A/5B fix go?** Resolved: the 5A and 5B
+  shapes were mislabeled. The fix went into mapoli's `pvi/` files and
+  ma-election-db (bwbensonjr/ma-election-db#2), and the known-gaps entry was
+  removed.

@@ -1,0 +1,7 @@
+{
+  "include": ["pipeline/src", "pipeline/tests"],
+  "venvPath": "pipeline",
+  "venv": ".venv",
+  "extraPaths": ["pipeline/src"],
+  "pythonVersion": "3.13"
+}

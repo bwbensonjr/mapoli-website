@@ -1,0 +1,29 @@
+# Reviewed upstream data gaps.
+#
+# The build reports every listed gap that applied, in its log and in
+# data/manifest.json. A problem that is not listed here fails the build, and a
+# listed entry that no longer applies produces a warning so it can be removed.
+#
+# Fields:
+#   id         stable identifier
+#   kind       precinct-missing-from-table | area-mismatch |
+#              district-name-resolved-by-display
+#   records    the affected records: precinct or district identifiers, or an
+#              input key for problems that span a whole file
+#   treatment  exclude (drop the records from every output) |
+#              accept (build them as published and report them)
+#   reason     what is wrong upstream and how it shows up here
+#   upstream   optional link to where the fix is tracked
+
+- id: boston-6-12a
+  kind: precinct-missing-from-table
+  records:
+    - precinct/boston-6-12a
+  treatment: exclude
+  reason: >-
+    Boston Ward 6 Precinct 12A is a piece of the precinct geometry with no row
+    in the 2021 precinct-to-district table and no population estimate. It lies
+    outside every official district and, if kept, makes First Suffolk (State
+    Rep and State Senate) about 0.3 square miles too large.
+  upstream: null
+
