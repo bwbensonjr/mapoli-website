@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import {
   clampPvi,
   legendFor,
+  MAP_COLORS,
+  mapColorFill,
   PARTY_COLORS,
   partyFill,
   pviColor,
@@ -54,8 +56,13 @@ describe("legend", () => {
     expect(partyFill("R")).toEqual({ kind: "color", color: PARTY_COLORS.R });
   });
 
-  test("no shading has no legend", () => {
-    expect(legendFor("none")).toBeNull();
+  test("the map colors legend says the colors carry no meaning", () => {
+    const legend = legendFor("colors");
+    expect(legend.title).toBe("Map colors");
+    expect(legend.note).toMatch(/no meaning/);
+    expect(legend.items).toEqual([]);
+    expect(mapColorFill(MAP_COLORS.length + 1)).toEqual({ kind: "color", color: MAP_COLORS[1] });
+    expect(mapColorFill(undefined)).toEqual({ kind: "no-data" });
     expect(pviTick(-7.5)).toBe("R+7.5");
   });
 });

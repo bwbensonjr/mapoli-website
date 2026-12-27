@@ -14,25 +14,25 @@
   );
 </script>
 
-{#if legend}
-  <section class="legend" aria-label="Legend">
-    <p class="title">{legend.title}<span class="muted">, {LAYER_NAMES[app.view.base]}</span></p>
-    {#if legend.ramp}
-      <div class="ramp" style:background={gradient} aria-hidden="true"></div>
-      <ul class="ticks">
-        {#each legend.ramp as tick (tick.label)}
-          <li>{tick.label}</li>
-        {/each}
-      </ul>
-    {/if}
-    {#if legend.note}<p class="note">{legend.note}</p>{/if}
+<section class="legend" aria-label="Legend">
+  <p class="title">{legend.title}<span class="muted">, {LAYER_NAMES[app.view.base]}</span></p>
+  {#if legend.ramp}
+    <div class="ramp" style:background={gradient} aria-hidden="true"></div>
+    <ul class="ticks">
+      {#each legend.ramp as tick (tick.label)}
+        <li>{tick.label}</li>
+      {/each}
+    </ul>
+  {/if}
+  {#if legend.note}<p class="note">{legend.note}</p>{/if}
+  {#if legend.items.length}
     <ul class="items">
       {#each legend.items as item (item.label)}
         <li><span class="swatch" style:background={swatchBackground(item.fill)}></span>{item.label}</li>
       {/each}
     </ul>
-  </section>
-{/if}
+  {/if}
+</section>
 
 <style>
   .legend {

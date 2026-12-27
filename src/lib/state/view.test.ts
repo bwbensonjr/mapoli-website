@@ -67,6 +67,12 @@ describe("URL fragment", () => {
     expect(parseFragment("#/?base=city-town&shade=party").shading).toBe("pvi");
     expect(parseFragment("#/?base=gov-council&shade=party").shading).toBe("party");
   });
+
+  test("map colors are kept for every layer, and the old none falls back to PVI", () => {
+    expect(parseFragment("#/?base=precinct&shade=colors").shading).toBe("colors");
+    expect(parseFragment("#/?base=state-rep&shade=colors").shading).toBe("colors");
+    expect(parseFragment("#/?base=city-town&shade=none").shading).toBe("pvi");
+  });
 });
 
 describe("history", () => {
@@ -103,7 +109,7 @@ describe("history", () => {
       store.setOverlay(layer, true);
       store.setOverlay(layer, false);
     }
-    store.setShading("none");
+    store.setShading("colors");
     expect(history.entries).toHaveLength(2);
     history.back();
     expect(store.selected).toBeNull();

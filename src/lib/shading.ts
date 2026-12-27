@@ -29,8 +29,24 @@ export const PARTY_NAMES: Record<"D" | "R" | "O", string> = {
 /** Fill for features with no value: light gray, hatched on the map. */
 export const NO_DATA = { color: "#d9d9d9", hatch: "#8c8c8c", label: "No data" } as const;
 
-/** Fill when shading is off. */
-export const UNSHADED = "#e8ecef";
+/**
+ * Map colors: soft, distinct fills (ColorBrewer Set3, minus its gray and the
+ * shades closest to the party colors). Neighbors never share one.
+ */
+export const MAP_COLORS: readonly string[] = [
+  "#8dd3c7",
+  "#ffffb3",
+  "#bebada",
+  "#fdb462",
+  "#b3de69",
+  "#fccde5",
+  "#ccebc5",
+  "#ffed6f",
+];
+
+export function mapColorFill(index: number | undefined): Fill {
+  return index === undefined ? { kind: "no-data" } : { kind: "color", color: MAP_COLORS[index % MAP_COLORS.length] };
+}
 
 export type Fill = { kind: "color"; color: string } | { kind: "no-data" };
 
@@ -71,7 +87,7 @@ export interface Legend {
   items: LegendItem[];
 }
 
-export function legendFor(shading: Shading): Legend | null {
+export function legendFor(shading: Shading): Legend {
   if (shading === "pvi") {
     return {
       title: "Partisan Voting Index",
@@ -91,7 +107,12 @@ export function legendFor(shading: Shading): Legend | null {
       })),
     };
   }
-  return null;
+  return {
+    title: "Map colors",
+    note: "Colors only tell neighboring areas apart; they carry no meaning.",
+    ramp: null,
+    items: [],
+  };
 }
 
 /** A legend tick label: "R+15", "R+7.5", "EVEN", "D+15". */

@@ -3,6 +3,7 @@ import type { Feature, MultiPolygon, Polygon, Position } from "geojson";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import type { LayerId } from "../layers";
+import { colorTopology } from "./mapColors";
 import type { TopologyFile } from "./types";
 
 export interface AreaProperties {
@@ -27,6 +28,8 @@ export class GeometryIndex {
   #layers = new Map<LayerId, AreaFeature[]>();
   #byId = new Map<string, AreaFeature>();
   #boundaries: TopologyFile;
+  #precincts: TopologyFile | null = null;
+  #colors = new Map<LayerId, Map<string, number>>();
 
   constructor(boundaries: TopologyFile) {
     this.#boundaries = boundaries;
@@ -44,9 +47,25 @@ export class GeometryIndex {
   }
 
   addPrecincts(topology: TopologyFile): AreaFeature[] {
+    this.#precincts = topology;
     const features = toFeatures(topology, "precinct");
     this.#store("precinct", features);
     return features;
+  }
+
+  /**
+   * Each area's map color index, where neighbors never share one; null for
+   * precincts until their shapes are added. Computed once per layer.
+   */
+  colors(layer: LayerId): Map<string, number> | null {
+    let colors = this.#colors.get(layer);
+    if (!colors) {
+      const topology = layer === "precinct" ? this.#precincts : this.#boundaries;
+      if (!topology) return null;
+      colors = colorTopology(topology, layer);
+      this.#colors.set(layer, colors);
+    }
+    return colors;
   }
 
   /** A feature by identifier, from any layer converted so far. */

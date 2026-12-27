@@ -8,7 +8,7 @@
   const SHADING_NAMES: Record<Shading, string> = {
     pvi: "PVI",
     party: "Incumbent's party",
-    none: "None",
+    colors: "Map colors",
   };
   const shadings = $derived(shadingsFor(app.view.base));
   let overlayMenu: HTMLDetailsElement;

@@ -30,8 +30,8 @@ with cities and towns as an overlay.
 ### Requirement: Base layer shading with a legend
 The base layer SHALL be shaded by PVI by default, on a diverging blue-to-red
 scale that saturates at 15 points either way. District layers SHALL also
-offer shading by the incumbent's party, and every layer SHALL offer no
-shading. A legend SHALL label the active scale, including a "no data" class.
+offer shading by the incumbent's party, and every layer SHALL offer map
+colors. A legend SHALL label the active scale, including a "no data" class.
 
 #### Scenario: Party shading for districts only
 - **WHEN** the base layer is cities and towns
@@ -44,6 +44,26 @@ shading. A legend SHALL label the active scale, including a "no data" class.
 #### Scenario: Strong partisan lean
 - **WHEN** a district's PVI is D+40
 - **THEN** it has the same darkest blue as a D+15 district, and its exact PVI is still shown in its tooltip and details
+
+### Requirement: Map colors tell neighbors apart
+Map colors SHALL fill each feature with one of a small palette of soft colors,
+chosen so that no two features that share a border have the same color. The
+coloring SHALL be the same every time. The legend SHALL say that these colors
+only separate neighbors and carry no meaning.
+
+#### Scenario: Map colors
+- **WHEN** the user shades State Representative districts with map colors
+- **THEN** every district gets one of the palette colors, and no two districts that share a border have the same color
+
+### Requirement: Base layer borders stand out
+The base layer SHALL draw the border of every feature as a dark line, heavy
+enough to follow under any shading, and heavier as the map zooms in. Overlay
+outlines, the selection outline, and the hover highlight SHALL still stand
+out above it.
+
+#### Scenario: Borders under PVI shading
+- **WHEN** neighboring districts have nearly the same PVI shade
+- **THEN** the border between them is still easy to see
 
 ### Requirement: Hovering shows a summary
 Hovering over a base layer feature SHALL highlight it and show a tooltip with

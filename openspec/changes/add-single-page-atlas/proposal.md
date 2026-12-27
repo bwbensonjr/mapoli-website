@@ -102,7 +102,7 @@ Not in this change, left for later changes:
   Pages. Covers triggers, ending early when inputs are unchanged, and keeping
   the experimental site out of search indexes.
 - `map-explorer`: The map and its controls. Covers choosing the base layer and
-  overlays, PVI and party shading with legends, selecting and highlighting a
+  overlays, PVI, party, and map-color shading with legends, base layer borders, selecting and highlighting a
   feature, and the map and detail panel layout on desktop and mobile.
 - `atlas-navigation`: Finding things and keeping state. Covers name search
   across towns, districts, and legislators, and view state stored in the URL

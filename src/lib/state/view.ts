@@ -1,9 +1,9 @@
 // The atlas's view state and its URL fragment form:
-//   #/<layer>/<slug>?base=<layer>&overlays=a,b&shade=pvi|party|none&tab=<tab>
+//   #/<layer>/<slug>?base=<layer>&overlays=a,b&shade=pvi|party|colors&tab=<tab>
 // Values equal to the defaults are left out, so the default view is "".
 import { isLayer, isOffice, LAYERS, type LayerId } from "../layers";
 
-export type Shading = "pvi" | "party" | "none";
+export type Shading = "pvi" | "party" | "colors";
 
 export interface ViewState {
   /** The selected feature's identifier, such as "state-rep/tenth-suffolk". */
@@ -24,13 +24,13 @@ export const DEFAULT_VIEW: ViewState = Object.freeze({
   tab: DEFAULT_TAB,
 }) as ViewState;
 
-const SHADINGS: readonly Shading[] = ["pvi", "party", "none"];
+const SHADINGS: readonly Shading[] = ["pvi", "party", "colors"];
 const ID_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 const TAB_PATTERN = /^[a-z-]+$/;
 
 /** The shadings a base layer offers: party only for district layers. */
 export function shadingsFor(base: LayerId): Shading[] {
-  return isOffice(base) ? ["pvi", "party", "none"] : ["pvi", "none"];
+  return isOffice(base) ? ["pvi", "party", "colors"] : ["pvi", "colors"];
 }
 
 /** Enforce the rules that tie the fields together. */

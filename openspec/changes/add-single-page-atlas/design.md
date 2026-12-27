@@ -288,7 +288,7 @@ settings, with GitHub Actions as the source.
   subpath is ignored by crawlers.
 - **View state.** One state module (Svelte 5 runes) holds `selected`, `base`,
   `overlays`, `shading`, and `tab`. The URL fragment is its serialization:
-  `#/<layer>/<slug>?base=<layer>&overlays=a,b&shade=pvi|party|none&tab=<tab>`,
+  `#/<layer>/<slug>?base=<layer>&overlays=a,b&shade=pvi|party|colors&tab=<tab>`,
   with default values left out.
   - Parsing and serializing are pure functions with unit tests.
   - A selection change calls `pushState`, and other changes call
@@ -308,7 +308,21 @@ settings, with GitHub Actions as the source.
     current PVI maps, with a neutral midpoint and a hatched style for no
     data.
   - Party uses fixed colors for D, R, and other.
+  - Map colors, like tmap's `MAP_COLORS`, give neighbors different colors
+    from a soft qualitative palette. The app computes them when a layer is
+    first shaded this way: two features are neighbors when their TopoJSON
+    geometries share an arc (`topojson-client`'s `neighbors`), and a greedy
+    DSatur coloring (the feature with the most differently colored
+    neighbors next, ties to the most neighbors, then the identifier) takes
+    the first palette color no neighbor has. The 2021 layers need at most
+    five of the eight colors. The result is cached per layer and is the same
+    on every load. Map colors replaced an earlier "none" option, which left the base
+    layer unshaded; links with `shade=none` fall back to PVI.
   - The legend is built from the same scale objects as the map.
+  - Base layer borders are a dark line whose weight grows with zoom, so
+    neighbors with similar shades stay distinct. Overlays, the selection, and
+    the hover highlight use their own colors and heavier weights on panes
+    above the base layer.
 - **Basemap.** Esri World Light Gray Canvas raster tiles, light enough to sit
   under shaded layers, with attribution. They need no key and draw through
   zoom 16; Leaflet enlarges zoom-16 tiles beyond that. The tile URL is a

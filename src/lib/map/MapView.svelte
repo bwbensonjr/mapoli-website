@@ -10,7 +10,7 @@
   import { geometryBounds, pointInGeometry, type AreaFeature } from "../data/geo";
   import { boxProbes, placeLabels, type LabelCandidate } from "../labels";
   import { isOffice, LAYERS, layerOf, type LayerId } from "../layers";
-  import { NO_DATA, PARTY_NAMES, partyFill, pviFill, UNSHADED, type Fill } from "../shading";
+  import { mapColorFill, NO_DATA, PARTY_NAMES, partyFill, pviFill, type Fill } from "../shading";
   import type { Shading } from "../state/view";
   import Legend from "./Legend.svelte";
 
@@ -28,11 +28,11 @@
 
   const OVERLAY_STYLES: Record<LayerId, L.PathOptions> = {
     precinct: { color: "#6e7781", weight: 0.6, opacity: 0.9 },
-    "city-town": { color: "#24292f", weight: 1.1, opacity: 0.8, dashArray: "4 3" },
-    "state-rep": { color: "#6639ba", weight: 1.4, opacity: 0.9 },
-    "state-senate": { color: "#1a7f37", weight: 1.8, opacity: 0.9 },
-    "gov-council": { color: "#bc4c00", weight: 2.2, opacity: 0.9 },
-    "us-house": { color: "#0a0a0a", weight: 2.6, opacity: 0.85 },
+    "city-town": { color: "#24292f", weight: 1.6, opacity: 0.8, dashArray: "4 3" },
+    "state-rep": { color: "#6639ba", weight: 1.8, opacity: 0.9 },
+    "state-senate": { color: "#1a7f37", weight: 2.2, opacity: 0.9 },
+    "gov-council": { color: "#bc4c00", weight: 2.6, opacity: 0.9 },
+    "us-house": { color: "#0a0a0a", weight: 3.2, opacity: 0.85 },
   };
 
   /** Leaflet passes GeoJSON options to each path it creates, renderer included. */
@@ -48,6 +48,8 @@
   let renderers: Record<"base" | "overlays" | "selection" | "highlight", L.Canvas>;
   let labelGroup: L.LayerGroup;
   let shading: Shading = "pvi";
+  /** The base layer's border weight step, from the zoom; see borderWeight. */
+  let borderStep = 0;
 
   // Create the map once the container is in the page.
   $effect(() => {
@@ -87,6 +89,14 @@
     m.setMaxBounds(bounds.pad(0.5));
     m.fitBounds(bounds, { animate: false });
     m.on("moveend zoomend resize", drawLabels);
+    borderStep = stepFor(m.getZoom());
+    // Base layer borders grow heavier as the map zooms in.
+    m.on("zoomend", () => {
+      const step = stepFor(m.getZoom());
+      if (step === borderStep) return;
+      borderStep = step;
+      built?.geo.setStyle(styleFeature);
+    });
 
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => m.invalidateSize()) : null;
     observer?.observe(container);
@@ -180,8 +190,8 @@
       const feature = app.geometry.feature(id);
       if (!feature) return;
       selectionLayer = outline(feature, renderers.selection, [
-        { color: "#ffffff", weight: 6, opacity: 0.9 },
-        { color: "#111111", weight: 2.5, opacity: 1 },
+        { color: "#ffffff", weight: 9, opacity: 0.9 },
+        { color: "#111111", weight: 4, opacity: 1 },
       ]).addTo(m);
       if (fittedTo !== id) {
         fittedTo = id;
@@ -207,8 +217,8 @@
       const feature = id ? app.geometry.feature(id) : undefined;
       if (!feature) return;
       highlightLayer = outline(feature, renderers.highlight, [
-        { color: "#ffffff", weight: 7, opacity: 0.8 },
-        { color: "#d97706", weight: 3.5, opacity: 1, fill: true, fillColor: "#f59e0b", fillOpacity: 0.2 },
+        { color: "#ffffff", weight: 9, opacity: 0.8 },
+        { color: "#d97706", weight: 4, opacity: 1, fill: true, fillColor: "#f59e0b", fillOpacity: 0.2 },
       ]).addTo(m);
     });
   });
@@ -259,7 +269,7 @@
         });
         path.on("click", () => app.choose(id));
         path.on("mouseover", () => {
-          path.setStyle({ color: "#111111", weight: 2.5, opacity: 1 });
+          path.setStyle({ color: "#000000", weight: borderWeight(id) + 2, opacity: 1 });
           path.bringToFront();
         });
         path.on("mouseout", () => geo.resetStyle(path));
@@ -272,20 +282,30 @@
   function styleFeature(feature?: Feature): L.PathOptions {
     const id = String(feature?.id ?? "");
     const fill = fillFor(id);
-    const precinct = layerOf(id) === "precinct";
     return {
-      color: "#3d444d",
-      weight: precinct ? 0.35 : 0.7,
-      opacity: 0.65,
+      color: "#1f2328",
+      weight: borderWeight(id),
+      opacity: 0.85,
       fill: true,
       fillColor: fill.kind === "color" ? fill.color : (hatch() as unknown as string),
-      fillOpacity: shading === "none" ? 0.3 : 0.78,
+      fillOpacity: shading === "colors" ? 0.72 : 0.78,
     };
   }
 
+  /** Zoom steps: statewide, regional, and town or closer. */
+  function stepFor(zoom: number): number {
+    return zoom < 9 ? 0 : zoom < 11 ? 1 : 2;
+  }
+
+  /** Border weight in pixels: precincts lighter, every layer heavier zoomed in. */
+  function borderWeight(id: string): number {
+    const weights = layerOf(id) === "precinct" ? [0.5, 0.9, 1.4] : [1, 1.5, 2.2];
+    return weights[borderStep];
+  }
+
   function fillFor(id: string): Fill {
-    if (shading === "none") return { kind: "color", color: UNSHADED };
     const layer = layerOf(id);
+    if (shading === "colors") return mapColorFill(layer ? app.geometry.colors(layer)?.get(id) : undefined);
     if (shading === "party") return partyFill(app.atlas.district(id)?.incumbent.party_code);
     if (layer === "precinct") return pviFill(app.precinctRows.value?.get(id)?.pvi?.value);
     if (layer === "city-town") return pviFill(app.atlas.municipality(id)?.pvi.value);
