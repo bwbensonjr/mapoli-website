@@ -215,7 +215,7 @@
   - at 1280 px and 375 px wide
   - using only the keyboard
   - in the network panel, confirming that nothing is requested from ma-election-db and that every asset loads from under `/mapoli-website/`
-- [ ] 13.3 Start a manual run without `force`, and confirm that it reports unchanged and does not deploy. Start one with `force`, and confirm that it deploys.
+- [x] 13.3 Start a manual run without `force`, and confirm that it reports unchanged and does not deploy. Start one with `force`, and confirm that it deploys.
 
 ## 14. Map colors and base layer borders
 
@@ -227,3 +227,4 @@
 
 - [x] 15.1 Write candidates and incumbents as "Name (D-Waltham)" everywhere a party is shown next to a name, using ma-election-db's party abbreviations and no party color. Verify with Vitest cases for the abbreviations and the missing-town form, update the search and overview tests, and check the overview and Elections tabs in the browser.
 - [x] 15.2 Widen the PVI scale to ±40 with RdBu's 11 classes. Verify with Vitest cases that the clamp is at 40 and that D+15 to D+40 get distinct shades, and check Boston's precincts in the browser.
+- [x] 15.3 Fix what the live pass in 13.2 turned up: at 375 px, Boston's presidential table was 6 px wider than the panel, and choosing a row scrolled the panel just far enough to show the new heading, hiding the Close button. Shrink the presidential table's text a little in a narrow panel, and show the panel from its top when the focus moves to the new heading. Verify at 375 px that no town or precinct table overflows, and that Close is visible after choosing a row at 1280 and 375 px.

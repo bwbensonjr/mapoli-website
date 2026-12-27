@@ -36,15 +36,20 @@
 
 <style>
   /* Five columns only just fit a narrow panel, so there the cells give up
-     some padding rather than push the table past the edge. */
+     some padding, and the text shrinks a little, rather than push the table
+     past the edge. Boston's six-digit totals need both. */
   .presidential {
     container-type: inline-size;
   }
 
   @container (max-width: 24rem) {
+    table {
+      font-size: 0.8rem;
+    }
+
     th,
     td {
-      padding-inline: 0.2rem;
+      padding-inline: 0.15rem;
     }
   }
 </style>

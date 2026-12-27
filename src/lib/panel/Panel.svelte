@@ -42,7 +42,10 @@
       const active = document.activeElement;
       const heading = panel.querySelector<HTMLElement>("h2");
       if (heading && (active === document.body || active === null || panel.contains(active))) {
-        heading.focus();
+        // Show the panel from its top, with the Close button, rather than
+        // scrolling just far enough to bring the heading into view.
+        heading.focus({ preventScroll: true });
+        panel.scrollIntoView?.({ block: "start" });
       }
     });
   });
