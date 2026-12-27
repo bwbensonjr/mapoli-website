@@ -211,7 +211,7 @@
 ## 13. Integration checks
 
 - [x] 13.1 Run `mapoli-data build` against the live ma-election-db. Confirm that every check passes, that only the listed `boston-6-12a` gap is reported, and that the startup payload is within the size budget.
-- [ ] 13.2 Once Pages is turned on and the first deploy from `main` has run, check every scenario in this change's specs on the live site:
+- [x] 13.2 Once Pages is turned on and the first deploy from `main` has run, check every scenario in this change's specs on the live site:
   - at 1280 px and 375 px wide
   - using only the keyboard
   - in the network panel, confirming that nothing is requested from ma-election-db and that every asset loads from under `/mapoli-website/`
@@ -221,7 +221,7 @@
 
 - [x] 14.1 Replace the "none" shading with map colors: compute neighbors from shared TopoJSON arcs, color them greedily from a soft qualitative palette, cache the result per layer, write it to the URL as `shade=colors`, and show a legend note that the colors only separate neighbors. Verify with Vitest cases that neighbors never share a color, that the coloring is the same on every run, and that `shade=none` falls back to PVI, and check State Representative districts, towns, and precincts in the browser.
 - [x] 14.2 Draw base layer borders as a dark line whose weight grows with zoom. Verify in the browser that borders between similar PVI shades are easy to see at the statewide view and zoomed in, and that overlays, the selection outline, and the hover highlight still stand out.
-- [ ] 14.3 Deploy the change, then run 13.2 and 13.3 against it.
+- [x] 14.3 Deploy the change, then run 13.2 and 13.3 against it.
 
 ## 15. Candidate names and PVI range
 

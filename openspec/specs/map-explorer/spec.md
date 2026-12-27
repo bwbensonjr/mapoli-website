@@ -1,0 +1,174 @@
+# map-explorer Specification
+
+## Purpose
+
+Defines the atlas's single page: a map with one shaded base layer and any
+number of outline overlays, plus a detail panel. Selecting a feature on the
+map or anywhere else shows its details and keeps the map and panel in sync.
+
+## Requirements
+
+### Requirement: One base layer and any number of overlays
+The map SHALL draw exactly one base layer, chosen from the six layers, as
+filled, clickable features. The user SHALL be able to add any of the other
+layers as overlays, drawn as outlines on top that do not respond to clicks.
+The initial view SHALL show State Representative districts as the base layer,
+with cities and towns as an overlay.
+
+#### Scenario: First visit
+- **WHEN** a visitor opens the atlas with no view state in the URL
+- **THEN** the map shows State Representative districts shaded by PVI, with city and town outlines on top
+
+#### Scenario: Adding an overlay
+- **WHEN** the base layer is State Senate and the user turns on the State Representative overlay
+- **THEN** State Representative boundaries are drawn as outlines over the shaded Senate districts, and clicks still select Senate districts
+
+#### Scenario: Base layer cannot also be an overlay
+- **WHEN** the user makes cities and towns the base layer while the cities and towns overlay is on
+- **THEN** the cities and towns overlay turns off and stays unavailable until the base layer changes
+
+### Requirement: Base layer shading with a legend
+The base layer SHALL be shaded by PVI by default, on a diverging blue-to-red
+scale that saturates at 40 points either way and keeps distinct shades
+between 15 and 40 points. District layers SHALL also
+offer shading by the incumbent's party, and every layer SHALL offer map
+colors. A legend SHALL label the active scale, including a "no data" class.
+
+#### Scenario: Party shading for districts only
+- **WHEN** the base layer is cities and towns
+- **THEN** shading by party is not offered, because towns have no incumbent
+
+#### Scenario: Precinct without PVI
+- **WHEN** a precinct has no PVI and the precinct layer is shaded by PVI
+- **THEN** it is drawn in the legend's "no data" style
+
+#### Scenario: Strong partisan lean
+- **WHEN** a precinct's PVI is D+46
+- **THEN** it has the same darkest blue as a D+40 precinct, and its exact PVI is still shown in its tooltip and details
+
+#### Scenario: Boston precincts are told apart
+- **WHEN** the precinct layer is shaded by PVI and the map shows Boston
+- **THEN** precincts at D+15, D+25, and D+35 have visibly different shades of blue
+
+### Requirement: Map colors tell neighbors apart
+Map colors SHALL fill each feature with one of a small palette of soft colors,
+chosen so that no two features that share a border have the same color. The
+coloring SHALL be the same every time. The legend SHALL say that these colors
+only separate neighbors and carry no meaning.
+
+#### Scenario: Map colors
+- **WHEN** the user shades State Representative districts with map colors
+- **THEN** every district gets one of the palette colors, and no two districts that share a border have the same color
+
+### Requirement: Base layer borders stand out
+The base layer SHALL draw the border of every feature as a dark line, heavy
+enough to follow under any shading, and heavier as the map zooms in. Overlay
+outlines, the selection outline, and the hover highlight SHALL still stand
+out above it.
+
+#### Scenario: Borders under PVI shading
+- **WHEN** neighboring districts have nearly the same PVI shade
+- **THEN** the border between them is still easy to see
+
+### Requirement: Hovering shows a summary
+Hovering over a base layer feature SHALL highlight it and show a tooltip with
+its name and the value used for shading. For districts, the tooltip SHALL also
+show the incumbent's name and party.
+
+#### Scenario: Hover a State Senate district
+- **WHEN** the pointer moves over a Senate district while shading is by PVI
+- **THEN** the district is highlighted and a tooltip shows its name, incumbent, party, and PVI
+
+### Requirement: Selecting a feature
+Selecting a feature SHALL outline it on the map, fit the map to its bounds, and
+show its details in the panel. A feature SHALL be selectable by clicking it,
+from search, or from any table row. Escape or the panel's close button SHALL
+clear the selection and return the panel to the base layer's overview table.
+
+#### Scenario: Click a town
+- **WHEN** the base layer is cities and towns and the user clicks Lowell
+- **THEN** Lowell is outlined, the map zooms to Lowell, and the panel shows Lowell's details
+
+#### Scenario: Clear the selection
+- **WHEN** a feature is selected and the user presses Escape
+- **THEN** the outline is removed and the panel shows the overview table for the base layer
+
+### Requirement: Selection survives a base layer change
+When the base layer changes, the selected feature SHALL stay outlined on the
+map and stay in the detail panel until another feature is selected. Switching
+the base layer while a feature is selected shows how that feature is divided
+among the new layer's features.
+
+#### Scenario: Boston's State Representative districts
+- **WHEN** Boston is selected and the user switches the base layer to State Representative
+- **THEN** Boston stays outlined over the shaded State Representative districts and the panel still shows Boston
+
+### Requirement: Tables and map highlight each other
+Hovering over or focusing a row in a details or overview table that names a
+feature SHALL highlight that feature on the map, even when it belongs to a
+layer that is not shown.
+
+#### Scenario: Hover an overlapping district
+- **WHEN** the panel lists the State Representative districts in Boston and the user hovers over Tenth Suffolk
+- **THEN** Tenth Suffolk is highlighted on the map
+
+### Requirement: Precinct shapes load on demand
+The atlas SHALL NOT download precinct shapes until the precinct layer is first
+shown, as the base layer or an overlay, or a precinct is selected. While they
+load, the rest of the map SHALL stay usable and a loading indicator SHALL show.
+
+#### Scenario: Initial load
+- **WHEN** a visitor opens the atlas with the default view
+- **THEN** no precinct shapes are downloaded
+
+#### Scenario: Turning on precincts
+- **WHEN** the user turns on the precinct overlay for the first time
+- **THEN** a loading indicator shows until the precinct outlines are drawn
+
+### Requirement: Labels that fit
+The map SHALL label base layer features with their short names, such as
+"10th Suffolk" or "Lowell". It SHALL show a label only at zoom levels where
+the label fits inside its feature without overlapping other labels.
+
+#### Scenario: Statewide view of State Representative districts
+- **WHEN** the map shows the whole state with State Representative districts as the base layer
+- **THEN** labels are shown only for districts large enough to hold them, and more labels appear as the user zooms in
+
+### Requirement: Map and panel layout
+On screens at least 768 pixels wide, the map and detail panel SHALL appear side
+by side. On narrower screens, the panel SHALL appear below the map. Both
+layouts SHALL work without horizontal scrolling.
+
+#### Scenario: Phone-sized screen
+- **WHEN** the atlas is opened on a screen 375 pixels wide
+- **THEN** the map fills the width above the detail panel, and every tab and table can be read without scrolling sideways
+
+### Requirement: Keyboard and screen reader access
+Every control (search, layer and shading choices, tabs, table sorting, and
+row selection) SHALL work from the keyboard and have an accessible name. Every
+feature on the map SHALL also be reachable through search or a table, so
+nothing is available only by clicking the map.
+
+#### Scenario: Keyboard-only visitor
+- **WHEN** a visitor uses only the keyboard
+- **THEN** they can search for a town, open each of its tabs, and select one of its districts from a table
+
+### Requirement: Data sources and freshness are shown
+The atlas SHALL credit its data sources (ma-election-db, the U.S. Census
+American Community Survey, MassGIS geometry, and the basemap provider). It
+SHALL also show the date of the latest election in the data and the date the
+data was built, read from the manifest.
+
+#### Scenario: Visitor checks freshness
+- **WHEN** a visitor opens the atlas's about or sources view
+- **THEN** it lists the data sources and shows the latest election date and build date from the deployed manifest
+
+### Requirement: Data load failures are visible
+If a data file fails to load, the atlas SHALL show an error message that names
+what could not be loaded and offers a retry. It SHALL NOT show partial or empty
+results as if they were complete. If basemap tiles fail, the data layers SHALL
+still draw.
+
+#### Scenario: Election history fails to load
+- **WHEN** the election history file returns an error while a district's Elections tab is open
+- **THEN** the tab shows an error with a retry button instead of an empty table
