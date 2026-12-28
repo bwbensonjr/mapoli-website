@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The Leaflet map: one shaded, clickable base layer; outline overlays that
-  // ignore the pointer; the selection outline, which stays when the base layer
-  // changes; the outline of a feature hovered in a table; and labels that fit.
+  // The Leaflet map: one shaded, clickable layer (the base layer or the
+  // overlay); the other one as outlines that ignore the pointer; the selection
+  // outline, which stays when the layers change; the outline of a feature
+  // hovered in a table; and labels that fit.
   import type { Feature } from "geojson";
   import L from "leaflet";
   import { untrack } from "svelte";
@@ -10,7 +11,7 @@
   import { geometryBounds, pointInGeometry, type AreaFeature } from "../data/geo";
   import { candidateLabel } from "../format";
   import { boxProbes, placeLabels, type LabelCandidate } from "../labels";
-  import { isOffice, LAYERS, layerOf, type LayerId } from "../layers";
+  import { isOffice, layerOf, type LayerId } from "../layers";
   import { fillOpacity, mapColorFill, NO_DATA, PARTY_NAMES, partyFill, pviFill, type Fill } from "../shading";
   import type { Shading } from "../state/view";
   import Legend from "./Legend.svelte";
@@ -45,11 +46,11 @@
 
   let container: HTMLDivElement;
   let map = $state.raw<L.Map | null>(null);
-  let baseLayer = $state.raw<L.GeoJSON | null>(null);
-  let renderers: Record<"base" | "overlays" | "selection" | "highlight", L.Canvas>;
+  let shadedGeo = $state.raw<L.GeoJSON | null>(null);
+  let renderers: Record<"shaded" | "outlines" | "selection" | "highlight", L.Canvas>;
   let labelGroup: L.LayerGroup;
   let shading: Shading = "pvi";
-  /** The base layer's border weight step, from the zoom; see borderWeight. */
+  /** The shaded layer's border weight step, from the zoom; see borderWeight. */
   let borderStep = 0;
 
   // Create the map once the container is in the page.
@@ -62,18 +63,18 @@
       fadeAnimation: !reduceMotion,
       markerZoomAnimation: !reduceMotion,
     });
-    const panes = { base: 410, overlays: 420, selection: 430, highlight: 440, labels: 450 };
+    const panes = { shaded: 410, outlines: 420, selection: 430, highlight: 440, labels: 450 };
     for (const [name, z] of Object.entries(panes)) {
       const pane = m.createPane(name);
       pane.style.zIndex = String(z);
-      // Only the base layer takes the pointer; the canvases above it would
+      // Only the shaded layer takes the pointer; the canvases above it would
       // otherwise swallow its clicks and hovers.
-      if (name !== "base") pane.style.pointerEvents = "none";
+      if (name !== "shaded") pane.style.pointerEvents = "none";
     }
     m.getPane("labels")?.setAttribute("aria-hidden", "true");
     renderers = {
-      base: L.canvas({ pane: "base", padding: 0.3, tolerance: 0 }),
-      overlays: L.canvas({ pane: "overlays", padding: 0.3 }),
+      shaded: L.canvas({ pane: "shaded", padding: 0.3, tolerance: 0 }),
+      outlines: L.canvas({ pane: "outlines", padding: 0.3 }),
       selection: L.canvas({ pane: "selection", padding: 0.3 }),
       highlight: L.canvas({ pane: "highlight", padding: 0.3 }),
     };
@@ -91,7 +92,7 @@
     m.fitBounds(bounds, { animate: false });
     m.on("moveend zoomend resize", drawLabels);
     borderStep = stepFor(m.getZoom());
-    // Base layer borders grow heavier as the map zooms in.
+    // Shaded layer borders grow heavier as the map zooms in.
     m.on("zoomend", () => {
       const step = stepFor(m.getZoom());
       if (step === borderStep) return;
@@ -113,68 +114,66 @@
   // precinct rows when precincts are shaded.
   $effect(() => {
     const view = app.view;
-    const shown = view.base === "precinct" || view.overlays.includes("precinct");
+    const shown = view.base === "precinct" || view.overlay === "precinct";
     if (shown || layerOf(view.selected ?? "") === "precinct") app.precinctShapes.ensure();
-    if (view.base === "precinct") app.precinctRows.ensure();
+    if (view.shadedLayer === "precinct") app.precinctRows.ensure();
   });
 
-  // The base layer: rebuilt when the layer changes, restyled when the shading
-  // or the precinct rows change.
+  // The shaded layer: rebuilt when the layer changes, restyled when the
+  // shading or the precinct rows change.
   let built: { layer: LayerId; features: AreaFeature[]; geo: L.GeoJSON } | null = null;
   $effect(() => {
     const m = map;
     if (!m) return;
-    const base = app.view.base;
-    const nextShading = app.view.shading;
-    const features = base === "precinct" ? app.precinctShapes.value : app.geometry.layer(base);
-    if (base === "precinct") void app.precinctRows.value;
+    const layer = app.view.shadedLayer;
+    const nextShading = app.view.effectiveShading;
+    const features = layer === "precinct" ? app.precinctShapes.value : app.geometry.layer(layer);
+    if (layer === "precinct") void app.precinctRows.value;
     untrack(() => {
       shading = nextShading;
       if (!features) {
         built?.geo.remove();
         built = null;
-        baseLayer = null;
+        shadedGeo = null;
         return;
       }
-      if (built && built.layer === base && built.features === features) {
+      if (built && built.layer === layer && built.features === features) {
         built.geo.options.style = styleFeature;
         built.geo.setStyle(styleFeature);
         return;
       }
       built?.geo.remove();
-      const geo = createBase(features);
+      const geo = createShaded(features);
       geo.addTo(m);
-      built = { layer: base, features, geo };
-      baseLayer = geo;
+      built = { layer, features, geo };
+      shadedGeo = geo;
     });
   });
 
-  // Outline overlays, drawn from the smallest units up.
-  let overlayLayers: L.Layer[] = [];
+  // The unshaded layer, base or overlay, drawn as outlines.
+  let outlineLayer: L.Layer | null = null;
   $effect(() => {
     const m = map;
     if (!m) return;
-    const overlays = app.view.overlays;
+    const layer = app.view.outlinedLayer;
     const precincts = app.precinctShapes.value;
     untrack(() => {
-      for (const layer of overlayLayers) layer.remove();
-      overlayLayers = [];
-      for (const layer of LAYERS) {
-        if (!overlays.includes(layer)) continue;
-        const features = layer === "precinct" ? precincts : app.geometry.layer(layer);
-        if (!features) continue;
-        const options: GeoOptions = {
-          renderer: renderers.overlays,
-          interactive: false,
-          style: { ...OVERLAY_STYLES[layer], fill: false },
-        };
-        overlayLayers.push(L.geoJSON(features, options).addTo(m));
-      }
+      outlineLayer?.remove();
+      outlineLayer = null;
+      if (!layer) return;
+      const features = layer === "precinct" ? precincts : app.geometry.layer(layer);
+      if (!features) return;
+      const options: GeoOptions = {
+        renderer: renderers.outlines,
+        interactive: false,
+        style: { ...OVERLAY_STYLES[layer], fill: false },
+      };
+      outlineLayer = L.geoJSON(features, options).addTo(m);
     });
   });
 
   // The selection outline; the map fits a new selection once. The selected
-  // base feature also gets a fainter fill, and the previous one gets its
+  // shaded feature also gets a fainter fill, and the previous one gets its
   // normal fill back.
   let selectionLayer: L.FeatureGroup | null = null;
   let fittedTo: string | null = null;
@@ -185,7 +184,7 @@
     const id = app.view.selected;
     if (id && layerOf(id) === "precinct") void app.precinctShapes.value;
     untrack(() => {
-      restyleBase(new Set([lightened, id]));
+      restyleShaded(new Set([lightened, id]));
       lightened = id;
       selectionLayer?.remove();
       selectionLayer = null;
@@ -229,7 +228,7 @@
     });
   });
 
-  // Labels for the base layer, recomputed when it changes and after each move.
+  // Labels for the shaded layer, recomputed when it changes and after each move.
   interface LabelItem {
     id: string;
     text: string;
@@ -242,11 +241,10 @@
   }
   let labelItems: LabelItem[] = [];
   $effect(() => {
-    const geo = baseLayer;
-    const base = app.view.base;
-    const rows = base === "precinct" ? app.precinctRows.value : null;
+    const geo = shadedGeo;
+    const rows = built?.layer === "precinct" ? app.precinctRows.value : null;
     untrack(() => {
-      labelItems = geo && built ? labelItemsFor(built.features, base, rows !== null) : [];
+      labelItems = geo && built ? labelItemsFor(built.features, built.layer, rows !== null) : [];
       drawLabels();
     });
   });
@@ -260,9 +258,9 @@
     return Number.isFinite(bounds[0]) ? bounds : [-73.51, 41.24, -69.93, 42.89];
   }
 
-  function createBase(features: AreaFeature[]): L.GeoJSON {
+  function createShaded(features: AreaFeature[]): L.GeoJSON {
     const options: GeoOptions = {
-      renderer: renderers.base,
+      renderer: renderers.shaded,
       style: styleFeature,
       onEachFeature: (feature, layer) => {
         const id = String(feature.id);
@@ -285,8 +283,8 @@
     return geo;
   }
 
-  /** Reapply styleFeature to the base layer features with these ids. */
-  function restyleBase(ids: Set<string | null>): void {
+  /** Reapply styleFeature to the shaded layer features with these ids. */
+  function restyleShaded(ids: Set<string | null>): void {
     const geo = built?.geo;
     if (!geo) return;
     geo.eachLayer((layer) => {
@@ -489,7 +487,7 @@
     aria-label="Map of Massachusetts. Every feature can also be found with search or the tables in the panel."
   ></div>
   <Legend />
-  {#if app.precinctShapes.status === "loading" || (app.view.base === "precinct" && app.precinctRows.status === "loading")}
+  {#if app.precinctShapes.status === "loading" || (app.view.shadedLayer === "precinct" && app.precinctRows.status === "loading")}
     <div class="map-status" role="status">Loading precinct shapes...</div>
   {:else if app.precinctShapes.status === "error" && app.precinctShapes.error}
     <div class="map-error">

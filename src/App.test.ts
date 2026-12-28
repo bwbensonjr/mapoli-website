@@ -134,6 +134,48 @@ describe("the atlas", () => {
     expect(screen.getByRole("heading", { name: "Cities and towns" })).toBeInTheDocument();
   });
 
+  test("first visit: no overlay, and the Shade control is disabled", async () => {
+    setup();
+    const overlay = await screen.findByRole("combobox", { name: "Overlay" });
+    expect(overlay).toHaveValue("");
+    expect(within(overlay).getByRole("option", { selected: true })).toHaveTextContent("None");
+    expect(within(overlay).queryByRole("option", { name: "State Representative" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Shade" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Shading" })).toHaveValue("colors");
+  });
+
+  test("choosing an overlay enables Shade and is written to the URL", async () => {
+    const { history, user } = setup();
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Overlay" }), "city-town");
+    const shade = screen.getByRole("combobox", { name: "Shade" });
+    expect(shade).toBeEnabled();
+    expect(history.hash()).toBe("#/?overlay=city-town");
+    await user.selectOptions(shade, "overlay");
+    expect(history.hash()).toBe("#/?overlay=city-town&shade-on=overlay");
+    expect(within(screen.getByRole("combobox", { name: "Shading" })).queryByRole("option", { name: "Incumbent's party" })).toBeNull();
+  });
+
+  test("selecting a district shades the overlay until the selection is cleared", async () => {
+    const { history, user } = setup("#/?overlay=city-town");
+    const shade = await screen.findByRole("combobox", { name: "Shade" });
+    expect(shade).toHaveValue("base");
+    await user.click(await screen.findByRole("button", { name: "10th Suffolk" }));
+    expect(shade).toHaveValue("overlay");
+    expect(history.hash()).toBe("#/state-rep/tenth-suffolk?overlay=city-town");
+    await user.keyboard("{Escape}");
+    expect(shade).toHaveValue("base");
+  });
+
+  test("an unknown overlay in a URL is reported and the rest of the view applies", async () => {
+    const { user } = setup("#/?overlay=moon&base=city-town");
+    expect(await screen.findByRole("alert")).toHaveTextContent('Overlay "moon" was not recognized.');
+    expect(screen.getByRole("heading", { name: "Cities and towns" })).toBeInTheDocument();
+    const overlay = screen.getByRole("combobox", { name: "Overlay" });
+    expect(overlay).toHaveValue("");
+    await user.selectOptions(overlay, "state-senate");
+    expect(screen.queryByText(/was not recognized/)).toBeNull();
+  });
+
   test("a failed startup load names the file and can be retried", async () => {
     const { failing, user } = setup("", new Set(["districts.json"]));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load the district data (data/districts.json)");

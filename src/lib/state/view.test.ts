@@ -1,5 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { DEFAULT_VIEW, parseFragment, serializeFragment, type ViewState } from "./view";
+import {
+  DEFAULT_VIEW,
+  effectiveShading,
+  outlinedLayer,
+  parseFragment,
+  serializeFragment,
+  shadedLayer,
+  type ViewState,
+} from "./view";
 import { FakeHistory } from "../../test/fixtures";
 import { browserHistory, ViewStore } from "./store.svelte";
 
@@ -15,9 +23,11 @@ describe("URL fragment", () => {
     const view: ViewState = {
       selected: "state-senate/first-middlesex",
       base: "state-rep",
-      overlays: [],
+      overlay: null,
+      shadeOn: "base",
       shading: "colors",
       tab: "overlaps",
+      overlayError: null,
     };
     const hash = serializeFragment(view);
     expect(hash).toBe("#/state-senate/first-middlesex?tab=overlaps");
@@ -28,21 +38,48 @@ describe("URL fragment", () => {
     const view: ViewState = {
       selected: "precinct/boston-6-9",
       base: "state-senate",
-      overlays: ["precinct", "state-rep", "us-house"],
+      overlay: "us-house",
+      shadeOn: "overlay",
       shading: "party",
       tab: "overview",
+      overlayError: null,
     };
     const hash = serializeFragment(view);
-    expect(hash).toBe(
-      "#/precinct/boston-6-9?base=state-senate&overlays=precinct,state-rep,us-house&shade=party",
-    );
+    expect(hash).toBe("#/precinct/boston-6-9?base=state-senate&overlay=us-house&shade-on=overlay&shade=party");
     expect(parseFragment(hash)).toEqual(view);
   });
 
   test("an overlay is written explicitly", () => {
-    const view: ViewState = { ...DEFAULT_VIEW, overlays: ["city-town"] };
-    expect(serializeFragment(view)).toBe("#/?overlays=city-town");
-    expect(parseFragment("#/?overlays=city-town")).toEqual(view);
+    const view: ViewState = { ...DEFAULT_VIEW, overlay: "city-town" };
+    expect(serializeFragment(view)).toBe("#/?overlay=city-town");
+    expect(parseFragment("#/?overlay=city-town")).toEqual(view);
+  });
+
+  test("shading the base layer is the default and is left out", () => {
+    expect(serializeFragment({ ...DEFAULT_VIEW, overlay: "city-town", shadeOn: "base" })).toBe(
+      "#/?overlay=city-town",
+    );
+  });
+
+  test("shade-on needs an overlay", () => {
+    const view = parseFragment("#/?shade-on=overlay");
+    expect(view.shadeOn).toBe("base");
+    expect(serializeFragment(view)).toBe("");
+  });
+
+  test("an unknown overlay is reported and not drawn", () => {
+    const view = parseFragment("#/?overlay=moon&base=state-senate&shade=pvi");
+    expect(view.overlay).toBeNull();
+    expect(view.overlayError).toBe("moon");
+    expect(view.base).toBe("state-senate");
+    expect(view.shading).toBe("pvi");
+    expect(serializeFragment(view)).toBe("#/?base=state-senate&shade=pvi");
+  });
+
+  test("the old plural parameter is ignored", () => {
+    const view = parseFragment("#/?overlays=city-town");
+    expect(view.overlay).toBeNull();
+    expect(view.overlayError).toBeNull();
   });
 
   test("an unknown feature identifier is kept for the app to report", () => {
@@ -53,14 +90,15 @@ describe("URL fragment", () => {
   });
 
   test("malformed values fall back to the defaults", () => {
-    const view = parseFragment("#/not an id?base=moon&overlays=state-senate,moon&shade=loud&tab=<b>");
-    expect(view).toEqual({ ...DEFAULT_VIEW, overlays: ["state-senate"] });
+    const view = parseFragment("#/not an id?base=moon&shade-on=loud&shade=loud&tab=<b>");
+    expect(view).toEqual(DEFAULT_VIEW);
   });
 
-  test("the base layer cannot also be an overlay", () => {
-    const view = parseFragment("#/?base=city-town&overlays=city-town,state-senate");
-    expect(view.overlays).toEqual(["state-senate"]);
-    expect(serializeFragment(view)).toBe("#/?base=city-town&overlays=state-senate");
+  test("the base layer cannot also be the overlay", () => {
+    const view = parseFragment("#/?base=city-town&overlay=city-town");
+    expect(view.overlay).toBeNull();
+    expect(view.overlayError).toBe("city-town");
+    expect(serializeFragment(view)).toBe("#/?base=city-town");
   });
 
   test("party shading is only kept for district layers", () => {
@@ -68,10 +106,68 @@ describe("URL fragment", () => {
     expect(parseFragment("#/?base=gov-council&shade=party").shading).toBe("party");
   });
 
+  test("party shading is kept when the shaded overlay is a district layer", () => {
+    expect(parseFragment("#/?base=city-town&overlay=state-senate&shade-on=overlay&shade=party").shading).toBe(
+      "party",
+    );
+    const towns = parseFragment("#/?base=state-senate&overlay=city-town&shade-on=overlay&shade=party");
+    expect(towns.shading).toBe("party");
+    expect(effectiveShading(towns)).toBe("colors");
+    expect(parseFragment("#/?base=city-town&overlay=precinct&shade=party").shading).toBe("colors");
+  });
+
   test("map colors are kept for every layer, and the old none falls back to map colors", () => {
     expect(parseFragment("#/?base=precinct&shade=colors").shading).toBe("colors");
     expect(parseFragment("#/?base=state-rep&shade=colors").shading).toBe("colors");
     expect(parseFragment("#/?base=city-town&shade=none").shading).toBe("colors");
+  });
+});
+
+describe("shaded layer", () => {
+  const senate: ViewState = { ...DEFAULT_VIEW, base: "state-senate", overlay: "precinct" };
+
+  test("with no overlay the base layer is shaded", () => {
+    const view = { ...DEFAULT_VIEW, selected: "state-rep/tenth-suffolk" };
+    expect(shadedLayer(view)).toBe("state-rep");
+    expect(outlinedLayer(view)).toBeNull();
+  });
+
+  test("the user can shade the overlay", () => {
+    const view: ViewState = { ...senate, shadeOn: "overlay" };
+    expect(shadedLayer(view)).toBe("precinct");
+    expect(outlinedLayer(view)).toBe("state-senate");
+  });
+
+  test("selecting a district shades the overlay", () => {
+    const view: ViewState = { ...senate, selected: "state-senate/first-middlesex" };
+    expect(shadedLayer(view)).toBe("precinct");
+    expect(outlinedLayer(view)).toBe("state-senate");
+    expect(shadedLayer({ ...view, selected: null })).toBe("state-senate");
+  });
+
+  test("a dismissed district keeps the base layer shaded", () => {
+    const view: ViewState = { ...senate, selected: "state-senate/first-middlesex" };
+    expect(shadedLayer(view, "state-senate/first-middlesex")).toBe("state-senate");
+    expect(shadedLayer({ ...view, selected: "state-rep/tenth-suffolk" }, "state-senate/first-middlesex")).toBe(
+      "precinct",
+    );
+  });
+
+  test("selecting a town or precinct does not switch", () => {
+    expect(shadedLayer({ ...senate, selected: "city-town/lowell" })).toBe("state-senate");
+    expect(shadedLayer({ ...senate, selected: "precinct/boston-6-9" })).toBe("state-senate");
+  });
+
+  test("party shading is drawn as map colors on a layer without incumbents", () => {
+    const view: ViewState = {
+      ...DEFAULT_VIEW,
+      base: "state-senate",
+      overlay: "city-town",
+      shading: "party",
+      selected: "state-senate/first-middlesex",
+    };
+    expect(effectiveShading(view)).toBe("colors");
+    expect(effectiveShading({ ...view, selected: null })).toBe("party");
   });
 });
 
@@ -106,9 +202,10 @@ describe("history", () => {
     const store = new ViewStore(history);
     store.select("city-town/boston");
     for (const layer of ["state-senate", "us-house", "gov-council"] as const) {
-      store.setOverlay(layer, true);
-      store.setOverlay(layer, false);
+      store.setOverlay(layer);
+      store.setShadeOn("overlay");
     }
+    store.setOverlay(null);
     store.setShading("colors");
     expect(history.entries).toHaveLength(2);
     history.back();
@@ -146,12 +243,57 @@ describe("history", () => {
   });
 
   test("making the overlaid layer the base turns its overlay off", () => {
-    const store = new ViewStore(new FakeHistory("#/?overlays=city-town"));
-    expect(store.overlays).toEqual(["city-town"]);
+    const store = new ViewStore(new FakeHistory("#/?overlay=city-town&shade-on=overlay"));
+    expect(store.overlay).toBe("city-town");
     store.setBase("city-town");
-    expect(store.overlays).toEqual([]);
+    expect(store.overlay).toBeNull();
+    expect(store.shadeOn).toBe("base");
     store.setBase("state-rep");
-    expect(store.overlays).toEqual([]);
+    expect(store.overlay).toBeNull();
+  });
+
+  test("choosing an overlay clears an invalid one from the URL", () => {
+    const history = new FakeHistory("#/?overlay=moon");
+    const store = new ViewStore(history);
+    expect(store.overlayError).toBe("moon");
+    expect(history.entries).toEqual([""]);
+    store.setOverlay(null);
+    expect(store.overlayError).toBeNull();
+  });
+
+  test("picking the base layer during the automatic switch holds for that district", () => {
+    const history = new FakeHistory("#/?base=state-senate&overlay=precinct");
+    const store = new ViewStore(history);
+    store.select("state-senate/first-middlesex");
+    expect(store.shadedLayer).toBe("precinct");
+    store.setShadeOn("base");
+    expect(store.shadedLayer).toBe("state-senate");
+    expect(history.entries.at(-1)).not.toContain("shade-on");
+    store.setTab("overlaps");
+    expect(store.shadedLayer).toBe("state-senate");
+    store.select("state-senate/second-middlesex");
+    expect(store.shadedLayer).toBe("precinct");
+  });
+
+  test("the base-layer pick ends when Back changes the selection", () => {
+    const history = new FakeHistory("#/?base=state-senate&overlay=precinct");
+    const store = new ViewStore(history);
+    store.select("state-senate/first-middlesex");
+    store.setShadeOn("base");
+    store.select(null);
+    history.back();
+    expect(store.selected).toBe("state-senate/first-middlesex");
+    expect(store.shadedLayer).toBe("precinct");
+  });
+
+  test("the automatic switch is not written to the URL", () => {
+    const history = new FakeHistory("#/?base=state-senate&overlay=precinct");
+    const store = new ViewStore(history);
+    store.select("state-senate/first-middlesex");
+    expect(store.shadedLayer).toBe("precinct");
+    expect(history.entries.at(-1)).toBe("#/state-senate/first-middlesex?base=state-senate&overlay=precinct");
+    store.select(null);
+    expect(store.shadedLayer).toBe("state-senate");
   });
 
   test("the browser's history works with the real window", () => {

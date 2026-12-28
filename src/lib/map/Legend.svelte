@@ -1,14 +1,14 @@
 <script lang="ts">
-  // The legend for the base layer's shading, read from the same scale objects
+  // The legend for the shaded layer's shading, read from the same scale objects
   // the map uses.
   import { getApp } from "../app.svelte";
   import { LAYER_NAMES } from "../layers";
   import { fillOpacity, legendFor, PVI_CLAMP, PVI_STOPS, swatchBackground } from "../shading";
 
   const app = getApp();
-  const legend = $derived(legendFor(app.view.shading));
+  const legend = $derived(legendFor(app.view.effectiveShading));
   // Colors are drawn as translucent as the map's fills, so they match.
-  const opacity = $derived(fillOpacity(app.view.shading));
+  const opacity = $derived(fillOpacity(app.view.effectiveShading));
   const gradient = $derived(
     `linear-gradient(to right, ${PVI_STOPS.map(
       (s) => `${s.color} ${((s.value + PVI_CLAMP) / (2 * PVI_CLAMP)) * 100}%`,
@@ -17,7 +17,7 @@
 </script>
 
 <section class="legend" aria-label="Legend">
-  <p class="title">{legend.title}<span class="muted">, {LAYER_NAMES[app.view.base]}</span></p>
+  <p class="title">{legend.title}<span class="muted">, {LAYER_NAMES[app.view.shadedLayer]}</span></p>
   {#if legend.ramp}
     <div class="ramp" aria-hidden="true">
       <div class="fill" style:background={gradient} style:opacity></div>

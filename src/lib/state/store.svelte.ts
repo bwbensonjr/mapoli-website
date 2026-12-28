@@ -2,11 +2,16 @@
 // A new selection adds a history entry; other changes replace the current one.
 import { layerOf, type LayerId } from "../layers";
 import {
+  autoShadesOverlay,
   DEFAULT_TAB,
+  effectiveShading,
   normalize,
+  outlinedLayer,
   parseFragment,
   sameView,
   serializeFragment,
+  shadedLayer,
+  type ShadeOn,
   type Shading,
   type ViewState,
 } from "./view";
@@ -39,6 +44,8 @@ export function browserHistory(win: Window = window): HistoryPort {
 
 export class ViewStore {
   #state = $state.raw<ViewState>(parseFragment(""));
+  /** The district for which the user picked base shading during the automatic switch; not in the URL. */
+  #dismissedFor = $state<string | null>(null);
   #port: HistoryPort;
   #unlisten: () => void;
 
@@ -49,7 +56,9 @@ export class ViewStore {
     if (canonical !== port.hash().replace(/^#$/, "")) port.replace(canonical);
     this.#unlisten = port.listen(() => {
       const next = parseFragment(this.#port.hash());
-      if (!sameView(next, this.#state)) this.#state = next;
+      if (sameView(next, this.#state)) return;
+      if (next.selected !== this.#state.selected) this.#dismissedFor = null;
+      this.#state = next;
     });
   }
 
@@ -65,12 +74,37 @@ export class ViewStore {
     return this.#state.base;
   }
 
-  get overlays(): LayerId[] {
-    return this.#state.overlays;
+  get overlay(): LayerId | null {
+    return this.#state.overlay;
   }
 
+  get shadeOn(): ShadeOn {
+    return this.#state.shadeOn;
+  }
+
+  /** The URL overlay value that could not be used, if any. */
+  get overlayError(): string | null {
+    return this.#state.overlayError;
+  }
+
+  /** The stored shading choice. */
   get shading(): Shading {
     return this.#state.shading;
+  }
+
+  /** The layer drawn filled, clickable, and labeled. */
+  get shadedLayer(): LayerId {
+    return shadedLayer(this.#state, this.#dismissedFor);
+  }
+
+  /** The layer drawn as outlines, or null with no overlay. */
+  get outlinedLayer(): LayerId | null {
+    return outlinedLayer(this.#state, this.#dismissedFor);
+  }
+
+  /** The shading as drawn on the shaded layer. */
+  get effectiveShading(): Shading {
+    return effectiveShading(this.#state, this.#dismissedFor);
   }
 
   get tab(): string {
@@ -93,10 +127,18 @@ export class ViewStore {
     this.#commit({ ...this.#state, base }, "replace");
   }
 
-  setOverlay(layer: LayerId, on: boolean): void {
-    const overlays = this.#state.overlays.filter((l) => l !== layer);
-    if (on) overlays.push(layer);
-    this.#commit({ ...this.#state, overlays }, "replace");
+  setOverlay(overlay: LayerId | null): void {
+    this.#commit({ ...this.#state, overlay, overlayError: null }, "replace");
+  }
+
+  /**
+   * Choose the shaded layer. Picking the base layer while a selected district
+   * has moved the shading to the overlay holds for that district.
+   */
+  setShadeOn(shadeOn: ShadeOn): void {
+    const next = { ...this.#state, shadeOn };
+    this.#dismissedFor = shadeOn === "base" && autoShadesOverlay(next) ? next.selected : null;
+    this.#commit(next, "replace");
   }
 
   setShading(shading: Shading): void {
@@ -113,7 +155,8 @@ export class ViewStore {
 
   #commit(next: ViewState, how: "push" | "replace"): void {
     const state = normalize(next);
-    if (sameView(state, this.#state)) return;
+    if (sameView(state, this.#state) && state.overlayError === this.#state.overlayError) return;
+    if (state.selected !== this.#state.selected) this.#dismissedFor = null;
     this.#state = state;
     const hash = serializeFragment(state);
     if (how === "push") this.#port.push(hash);

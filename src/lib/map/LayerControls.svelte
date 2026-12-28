@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Choose the base layer, its shading, and the outline overlays.
+  // Choose the base layer, the one outline overlay, which of the two is
+  // shaded, and the shading.
   import { getApp } from "../app.svelte";
   import { LAYER_NAMES, LAYERS, type LayerId } from "../layers";
-  import { shadingsFor, type Shading } from "../state/view";
+  import { shadingsFor, type ShadeOn, type Shading } from "../state/view";
 
   const app = getApp();
   const SHADING_NAMES: Record<Shading, string> = {
@@ -10,45 +11,11 @@
     party: "Incumbent's party",
     colors: "Map colors",
   };
-  const shadings = $derived(shadingsFor(app.view.base));
-  let overlayMenu: HTMLDetailsElement;
-  let overlayList: HTMLFieldSetElement;
-  const EDGE = 8;
-
-  $effect(() => {
-    const menu = overlayMenu;
-    menu.addEventListener("keydown", onOverlayKeydown);
-    menu.addEventListener("toggle", onOverlayToggle);
-    document.addEventListener("pointerdown", onDocumentPointerdown);
-    return () => {
-      menu.removeEventListener("keydown", onOverlayKeydown);
-      menu.removeEventListener("toggle", onOverlayToggle);
-      document.removeEventListener("pointerdown", onDocumentPointerdown);
-    };
-  });
-
-  function onOverlayKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape" && overlayMenu.open) {
-      event.preventDefault();
-      overlayMenu.open = false;
-      overlayMenu.querySelector("summary")?.focus();
-    }
-  }
-
-  // A click anywhere outside the open menu closes it, as a menu would.
-  function onDocumentPointerdown(event: PointerEvent) {
-    if (overlayMenu.open && !overlayMenu.contains(event.target as Node)) overlayMenu.open = false;
-  }
-
-  // On a narrow screen the menu can start too far right to fit, so shift it
-  // left by the overflow, never past the left edge.
-  function onOverlayToggle() {
-    if (!overlayMenu.open) return;
-    overlayList.style.left = "0px";
-    const rect = overlayList.getBoundingClientRect();
-    const overflow = rect.right - (document.documentElement.clientWidth - EDGE);
-    if (overflow > 0) overlayList.style.left = `${-Math.min(overflow, rect.left - EDGE)}px`;
-  }
+  const shadings = $derived(shadingsFor(app.view.shadedLayer));
+  const overlayChoices = $derived(LAYERS.filter((l) => l !== app.view.base));
+  const shadeValue = $derived<ShadeOn>(
+    app.view.overlay !== null && app.view.shadedLayer === app.view.overlay ? "overlay" : "base",
+  );
 </script>
 
 <div class="layer-controls">
@@ -64,9 +31,34 @@
     </select>
   </label>
   <label>
+    <span>Overlay</span>
+    <select
+      value={app.view.overlay ?? ""}
+      onchange={(event) => app.view.setOverlay((event.currentTarget.value || null) as LayerId | null)}
+    >
+      <option value="">None</option>
+      {#each overlayChoices as layer (layer)}
+        <option value={layer}>{LAYER_NAMES[layer]}</option>
+      {/each}
+    </select>
+  </label>
+  <label>
+    <span>Shade</span>
+    <select
+      value={shadeValue}
+      disabled={app.view.overlay === null}
+      onchange={(event) => app.view.setShadeOn(event.currentTarget.value as ShadeOn)}
+    >
+      <option value="base">{LAYER_NAMES[app.view.base]} (base)</option>
+      {#if app.view.overlay !== null}
+        <option value="overlay">{LAYER_NAMES[app.view.overlay]} (overlay)</option>
+      {/if}
+    </select>
+  </label>
+  <label>
     <span>Shading</span>
     <select
-      value={app.view.shading}
+      value={app.view.effectiveShading}
       onchange={(event) => app.view.setShading(event.currentTarget.value as Shading)}
     >
       {#each shadings as shading (shading)}
@@ -74,24 +66,9 @@
       {/each}
     </select>
   </label>
-  <details class="overlays" bind:this={overlayMenu}>
-    <summary>Overlays ({app.view.overlays.length})</summary>
-    <fieldset bind:this={overlayList}>
-      <legend class="visually-hidden">Overlay outlines</legend>
-      {#each LAYERS as layer (layer)}
-        {const isBase = $derived(layer === app.view.base)}
-        <label class={{ disabled: isBase }}>
-          <input
-            type="checkbox"
-            checked={app.view.overlays.includes(layer)}
-            disabled={isBase}
-            onchange={(event) => app.view.setOverlay(layer, event.currentTarget.checked)}
-          />
-          <span>{LAYER_NAMES[layer]}{#if isBase}&nbsp;<span class="muted">(base layer)</span>{/if}</span>
-        </label>
-      {/each}
-    </fieldset>
-  </details>
+  {#if app.view.overlayError !== null}
+    <p class="overlay-error" role="alert">Overlay "{app.view.overlayError}" was not recognized.</p>
+  {/if}
 </div>
 
 <style>
@@ -126,36 +103,12 @@
     max-width: 12rem;
   }
 
-  .overlays {
-    position: relative;
-  }
-
-  summary {
-    cursor: pointer;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0.2rem 0.6rem;
-    list-style-position: inside;
-  }
-
-  fieldset {
-    position: absolute;
-    top: calc(100% + 0.25rem);
-    left: 0;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
-    padding: 0.5rem 0.75rem;
-    margin: 0;
-    min-width: 15rem;
-    max-width: calc(100vw - 1rem);
-    box-sizing: border-box;
-    display: grid;
-    gap: 0.3rem;
-  }
-
-  .disabled {
+  select:disabled {
     color: var(--muted);
+  }
+
+  .overlay-error {
+    margin: 0;
+    color: var(--danger);
   }
 </style>
