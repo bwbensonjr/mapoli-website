@@ -128,6 +128,11 @@ export class ViewStore {
     return this.#state.tab;
   }
 
+  /** The located address's point as [latitude, longitude], or null. */
+  get at(): [number, number] | null {
+    return this.#state.at;
+  }
+
   /**
    * Select a feature, or clear the selection with null. The tab is kept when
    * the new feature is of the same kind, unless `tab` is given.
@@ -138,6 +143,17 @@ export class ViewStore {
     const nextTab = tab ?? (sameKind ? current.tab : DEFAULT_TAB);
     if (id === current.selected && nextTab === current.tab) return;
     this.#commit({ ...current, selected: id, tab: id === null ? DEFAULT_TAB : nextTab }, "push");
+  }
+
+  /** Pin a located point, clearing the selection so its panel shows. Adds a history entry. */
+  locate(point: [number, number]): void {
+    this.#commit({ ...this.#state, selected: null, tab: DEFAULT_TAB, at: point }, "push");
+  }
+
+  /** Remove the pin. Adds a history entry. */
+  clearPin(): void {
+    if (this.#state.at === null) return;
+    this.#commit({ ...this.#state, at: null }, "push");
   }
 
   setBase(base: LayerId): void {

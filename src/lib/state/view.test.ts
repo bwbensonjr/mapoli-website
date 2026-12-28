@@ -30,6 +30,7 @@ describe("URL fragment", () => {
       labelsOn: "shaded",
       opacity: null,
       tab: "overlaps",
+      at: null,
       overlayError: null,
     };
     const hash = serializeFragment(view);
@@ -47,13 +48,31 @@ describe("URL fragment", () => {
       labelsOn: "base",
       opacity: 70,
       tab: "overview",
+      at: [42.35928, -71.06236],
       overlayError: null,
     };
     const hash = serializeFragment(view);
     expect(hash).toBe(
-      "#/precinct/boston-6-9?base=state-senate&overlay=us-house&shade-on=overlay&shade=party&labels-on=base&opacity=70",
+      "#/precinct/boston-6-9?base=state-senate&overlay=us-house&shade-on=overlay&shade=party&labels-on=base&opacity=70&at=42.35928,-71.06236",
     );
     expect(parseFragment(hash)).toEqual(view);
+  });
+
+  test("a pinned point is written with five decimals and read back", () => {
+    const view: ViewState = { ...DEFAULT_VIEW, at: [42.359284652567, -71.06235959151] };
+    expect(serializeFragment(view)).toBe("#/?at=42.35928,-71.06236");
+    expect(parseFragment("#/?at=42.35928,-71.06236").at).toEqual([42.35928, -71.06236]);
+    expect(parseFragment("#/?at=42.3,-71.06").at).toEqual([42.3, -71.06]);
+    expect(serializeFragment(parseFragment("#/?at=42.3,-71.06"))).toBe("#/?at=42.30000,-71.06000");
+  });
+
+  test("an invalid or distant point is ignored and the rest applies", () => {
+    for (const at of ["91,-71", "boston", "42.3", "42.3,-71.06,1", "40.7,-74.0"]) {
+      const view = parseFragment(`#/city-town/boston?base=state-senate&at=${at}`);
+      expect(view.at).toBeNull();
+      expect(view.selected).toBe("city-town/boston");
+      expect(view.base).toBe("state-senate");
+    }
   });
 
   test("an overlay is written explicitly", () => {
@@ -278,6 +297,51 @@ describe("history", () => {
     expect(store.selected).toBe("state-senate/first-middlesex");
     expect(store.base).toBe("state-senate");
     expect(store.opacity).toBe(70);
+  });
+
+  test("locating pins the point, clears the selection, and adds an entry", () => {
+    const history = new FakeHistory("#/city-town/lowell?tab=voting");
+    const store = new ViewStore(history);
+    store.locate([42.26259, -71.80229]);
+    expect(history.pushes).toBe(1);
+    expect(store.selected).toBeNull();
+    expect(store.tab).toBe("overview");
+    expect(history.hash()).toBe("#/?at=42.26259,-71.80229");
+    history.back();
+    expect(store.at).toBeNull();
+    expect(store.selected).toBe("city-town/lowell");
+  });
+
+  test("the pin stays while its districts are selected and cleared", () => {
+    const history = new FakeHistory("#/?at=42.35928,-71.06236");
+    const store = new ViewStore(history);
+    store.select("state-senate/first-suffolk");
+    expect(store.at).toEqual([42.35928, -71.06236]);
+    store.select(null);
+    expect(store.at).toEqual([42.35928, -71.06236]);
+    expect(store.selected).toBeNull();
+  });
+
+  test("clearing the pin adds an entry that Back undoes", () => {
+    const history = new FakeHistory("#/?at=42.35928,-71.06236");
+    const store = new ViewStore(history);
+    store.clearPin();
+    expect(history.pushes).toBe(1);
+    expect(store.at).toBeNull();
+    expect(history.hash()).toBe("");
+    store.clearPin();
+    expect(history.pushes).toBe(1);
+    history.back();
+    expect(store.at).toEqual([42.35928, -71.06236]);
+  });
+
+  test("reset removes the pin", () => {
+    const history = new FakeHistory("#/?at=42.35928,-71.06236");
+    const store = new ViewStore(history);
+    store.reset();
+    expect(store.at).toBeNull();
+    expect(history.hash()).toBe("");
+    expect(history.pushes).toBe(1);
   });
 
   test("reset at the default view adds no entry and clears an overlay error", () => {

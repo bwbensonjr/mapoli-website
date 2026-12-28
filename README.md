@@ -28,11 +28,19 @@ A Massachusetts legislative district atlas
 - Do not use R, but rather Leaflet and more mainstream website tools and libraries.
 - Prefer a clean representation of the data from a change-driven data pipeline
 - A clean, data-driven user interface design optimized for answering user questions.
+- Address search calls the public
+  [MassGIS geocoding service](https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/MASSGIS_COMPOSITE_PRO/GeocodeServer)
+  from the browser, since the site has no server of its own. Only search
+  text that looks like a street address is sent. The districts for an
+  address come from the atlas's own shapes, not from the geocoder. To check
+  the service and its CORS headers, run
+  `LIVE_GEOCODER=1 npx vitest run src/lib/geocode.live.test.ts`.
 
 ## Use cases/user questions 
 
 - Who are the legislators representing a particular municipality or
-  address?
+  address? Type a street address into search to pin it and list its town,
+  precinct, and districts.
 - What is the legislative history and partisan lean (PVI) of a
   legislative district or municipality?
 - What are the State Representative districts for the City of Boston.

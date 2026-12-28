@@ -249,6 +249,55 @@ export const EMPTY_TOPOLOGY: TopologyFile = {
   type: "Topology",
 };
 
+/** [west, south, east, north] boxes, by layer and feature id. */
+export type BoxLayers = Partial<Record<string, Record<string, [number, number, number, number]>>>;
+
+/**
+ * A topology of rectangles. Coordinates are delta-encoded with a unit
+ * transform, as topojson-client expects.
+ */
+export function boxTopology(layers: BoxLayers): TopologyFile {
+  const arcs: [number, number][][] = [];
+  const objects: TopologyFile["objects"] = {};
+  for (const [layer, boxes] of Object.entries(layers)) {
+    objects[layer] = {
+      type: "GeometryCollection",
+      geometries: Object.entries(boxes ?? {}).map(([id, [w, s, e, n]]) => {
+        const ring: [number, number][] = [[w, s], [e, s], [e, n], [w, n], [w, s]];
+        arcs.push(ring.map((p, i) => (i === 0 ? p : [p[0] - ring[i - 1][0], p[1] - ring[i - 1][1]])));
+        return { type: "Polygon", id, arcs: [[arcs.length - 1]], properties: { lx: (w + e) / 2, ly: (s + n) / 2 } };
+      }),
+    };
+  }
+  return { type: "Topology", arcs, objects, transform: { scale: [1, 1], translate: [0, 0] } };
+}
+
+/**
+ * Boston as a box split down the middle at longitude -71.05: 1st Suffolk and
+ * precinct 1-1 to the west, 10th Suffolk and precinct 1-2 to the east, with
+ * one Senate, Council, and House district over all of it. Lowell sits apart.
+ */
+export const BOSTON_BOXES: BoxLayers = {
+  "city-town": {
+    "city-town/boston": [-71.1, 42.3, -71.0, 42.4],
+    "city-town/lowell": [-71.4, 42.6, -71.3, 42.7],
+  },
+  "state-rep": {
+    "state-rep/first-suffolk": [-71.1, 42.3, -71.05, 42.4],
+    "state-rep/tenth-suffolk": [-71.05, 42.3, -71.0, 42.4],
+  },
+  "state-senate": { "state-senate/first-suffolk": [-71.1, 42.3, -71.0, 42.4] },
+  "gov-council": { "gov-council/fourth": [-71.1, 42.3, -71.0, 42.4] },
+  "us-house": { "us-house/eighth": [-71.1, 42.3, -71.0, 42.4] },
+};
+
+export const BOSTON_PRECINCT_BOXES: BoxLayers = {
+  precinct: {
+    "precinct/boston-1-1": [-71.1, 42.3, -71.05, 42.4],
+    "precinct/boston-1-2": [-71.05, 42.3, -71.0, 42.4],
+  },
+};
+
 export function districtsFile(districts: District[] = DISTRICTS): DistrictsFile {
   const offices = (Object.keys(OFFICE_NAMES) as OfficeId[]).map((id) => ({
     current_boundaries_since: "2022-11-08",

@@ -6,12 +6,14 @@
   import LoadError from "./lib/components/LoadError.svelte";
   import { loadAtlas } from "./lib/data/atlas";
   import { DataLoader } from "./lib/data/loader";
+  import { massGisGeocoder, type Geocoder } from "./lib/geocode";
   import { browserHistory, type HistoryPort } from "./lib/state/store.svelte";
 
   let {
     loader = new DataLoader(),
     history = browserHistory(),
-  }: { loader?: DataLoader; history?: HistoryPort } = $props();
+    geocoder = massGisGeocoder(),
+  }: { loader?: DataLoader; history?: HistoryPort; geocoder?: Geocoder } = $props();
 
   const TITLE = "Massachusetts Legislative Atlas";
   let app = $state.raw<AppState | null>(null);
@@ -21,7 +23,7 @@
     error = null;
     loadAtlas(loader).then(
       (atlas) => {
-        app = new AppState(atlas, loader, history);
+        app = new AppState(atlas, loader, history, geocoder);
       },
       (reason: unknown) => {
         error = reason instanceof Error ? reason : new Error(String(reason));

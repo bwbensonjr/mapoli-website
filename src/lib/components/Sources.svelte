@@ -2,6 +2,7 @@
   // Data sources, their freshness, and the known limits of the data.
   import type { Manifest } from "../data/types";
   import { formatDate } from "../format";
+  import { GEOCODER_URL } from "../geocode";
 
   let { manifest }: { manifest: Manifest } = $props();
 </script>
@@ -28,6 +29,12 @@
   <li>
     Precinct, town, and district boundaries: MassGIS, for the {manifest.redistricting_year} redistricting,
     via ma-election-db.
+  </li>
+  <li>
+    Address search: the <a href={GEOCODER_URL}>MassGIS
+    geocoding service</a>, built on the state's address points. Text typed into search that looks like a
+    street address is sent to it; names are not. The street address is not saved, but the pinned point
+    is kept in the page's link.
   </li>
   <li>
     Basemap: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> standard tiles, from

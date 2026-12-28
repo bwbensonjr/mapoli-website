@@ -40,7 +40,12 @@
 <div class="atlas">
   <header class="top">
     <h1><a href="./" onclick={onTitleClick}>Massachusetts Legislative Atlas</a></h1>
-    <Search index={app.searchIndex} onchoose={(id) => app.choose(id)} />
+    <Search
+      index={app.searchIndex}
+      onchoose={(id) => app.choose(id)}
+      geocoder={app.geocoder}
+      onlocate={app.locateAddress}
+    />
     <button type="button" class="plain-button" onclick={openSources}>Sources</button>
   </header>
   <main class="main">

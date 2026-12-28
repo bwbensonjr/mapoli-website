@@ -63,7 +63,7 @@
       fadeAnimation: !reduceMotion,
       markerZoomAnimation: !reduceMotion,
     });
-    const panes = { shaded: 410, outlines: 420, selection: 430, highlight: 440, labels: 450 };
+    const panes = { shaded: 410, outlines: 420, selection: 430, highlight: 440, labels: 450, pin: 460 };
     for (const [name, z] of Object.entries(panes)) {
       const pane = m.createPane(name);
       pane.style.zIndex = String(z);
@@ -226,6 +226,45 @@
       ]).addTo(m);
     });
   });
+
+  // The located address's pin, above every layer. A new pin, or a pin from the
+  // URL with nothing selected at startup, is shown at street level.
+  let pinMarker: L.Marker | null = null;
+  let pinFitSeen = untrack(() => app.pinFit);
+  let pinStartup = true;
+  $effect(() => {
+    const m = map;
+    if (!m) return;
+    const at = app.view.at;
+    const label = app.pinLabel;
+    const request = app.pinFit;
+    untrack(() => {
+      pinMarker?.remove();
+      pinMarker = null;
+      const startup = pinStartup;
+      pinStartup = false;
+      if (!at || !label) return;
+      const icon = L.divIcon({
+        className: "address-pin",
+        html:
+          `<div role="img" aria-label="${escapeHtml(label)}">` +
+          '<svg viewBox="0 0 28 36" width="28" height="36" aria-hidden="true" focusable="false">' +
+          '<path d="M14 1C7 1 1.5 6.4 1.5 13.3 1.5 22.5 14 35 14 35s12.5-12.5 12.5-21.7C26.5 6.4 21 1 14 1z" ' +
+          'fill="#c2410c" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13" r="4.5" fill="#fff"/></svg></div>',
+        iconSize: [28, 36],
+        iconAnchor: [14, 35],
+      });
+      pinMarker = L.marker([at[0], at[1]], { pane: "pin", icon, interactive: false, keyboard: false }).addTo(m);
+      if (request !== pinFitSeen || (startup && !app.view.selected)) {
+        m.setView([at[0], at[1]], 16, { animate: !reduceMotion });
+      }
+      pinFitSeen = request;
+    });
+  });
+
+  function escapeHtml(text: string): string {
+    return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  }
 
   // Labels for the labeled layer, recomputed when it changes and after each move.
   interface LabelItem {
@@ -594,6 +633,12 @@
   :global(.reset-view button:focus-visible) {
     outline: 2px solid #1d4ed8;
     outline-offset: 1px;
+  }
+
+  :global(.address-pin) {
+    background: none;
+    border: none;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 40%));
   }
 
   :global(.map-label) {

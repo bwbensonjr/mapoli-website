@@ -6,6 +6,7 @@
   import LoadError from "../components/LoadError.svelte";
   import { FEATURE_KINDS, isOffice, layerOf } from "../layers";
   import DistrictDetails from "./DistrictDetails.svelte";
+  import LocationDetails from "./LocationDetails.svelte";
   import MunicipalityDetails from "./MunicipalityDetails.svelte";
   import MunicipalityTable from "./MunicipalityTable.svelte";
   import OfficeTable from "./OfficeTable.svelte";
@@ -25,6 +26,9 @@
   const waiting = $derived(layer === "precinct" && !precinct && rows.status !== "ready");
   const missing = $derived(selected !== null && !district && !town && !precinct && !waiting);
   const heading = $derived(district?.short_name ?? town?.name ?? precinct?.name ?? "");
+  const at = $derived(app.view.at);
+  const location = $derived(app.location);
+  const pinLabel = $derived(app.pinLabel);
 
   let panel: HTMLElement;
   let first = true;
@@ -34,6 +38,7 @@
   // (the details or the overview) so keyboard users keep their place.
   $effect(() => {
     void selected;
+    void at;
     if (first) {
       first = false;
       return;
@@ -52,6 +57,11 @@
 </script>
 
 <div class="panel-content" bind:this={panel}>
+  {#if location && pinLabel && selected}
+    <button type="button" class="link-button back" onclick={() => app.view.select(null)}>
+      Back to {app.pinnedAddress ?? "the pinned location"}
+    </button>
+  {/if}
   {#if layer && (district || town || precinct)}
     <header class="details-header">
       <div>
@@ -73,7 +83,14 @@
     <LoadError error={rows.error} onretry={() => rows.ensure()} />
   {:else if waiting}
     <p role="status">Loading the precinct data...</p>
+  {:else if at && location && pinLabel && !selected}
+    {#key `${at[0]},${at[1]}`}<LocationDetails {at} {location} label={pinLabel} />{/key}
   {:else}
+    {#if at && !location}
+      <p class="not-found" role="alert">
+        The pinned location is not inside a Massachusetts city or town. The rest of the view in the link was applied.
+      </p>
+    {/if}
     {#if missing}
       <p class="not-found" role="alert">
         No feature named "{selected}" was found. The rest of the view in the link was applied.
@@ -117,6 +134,12 @@
 
   h2:focus-visible {
     outline: 2px solid var(--focus);
+  }
+
+  .back {
+    display: inline-block;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
   }
 
   .not-found {

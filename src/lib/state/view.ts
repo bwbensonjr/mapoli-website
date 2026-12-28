@@ -1,7 +1,9 @@
 // The atlas's view state and its URL fragment form:
 //   #/<layer>/<slug>?base=<layer>&overlay=<layer>&shade-on=overlay
 //     &shade=pvi|party|colors&labels-on=base|overlay&opacity=<10-90>&tab=<tab>
+//     &at=<lat>,<lng>
 // Values equal to the defaults are left out, so the default view is "".
+import { inMassachusettsBox } from "../geocode";
 import { isLayer, isOffice, layerOf, type LayerId } from "../layers";
 
 export type Shading = "pvi" | "party" | "colors";
@@ -27,6 +29,8 @@ export interface ViewState {
   /** Fill opacity in whole percent, or null for each shading's default. */
   opacity: number | null;
   tab: string;
+  /** A located address's point as [latitude, longitude], or null; never the address itself. */
+  at: [number, number] | null;
   /** A URL overlay value that was not a layer that can be overlaid; never written back. */
   overlayError: string | null;
 }
@@ -42,8 +46,12 @@ export const DEFAULT_VIEW: ViewState = Object.freeze({
   labelsOn: "shaded",
   opacity: null,
   tab: DEFAULT_TAB,
+  at: null,
   overlayError: null,
 }) as ViewState;
+
+/** Decimal places kept for a pinned point: about a meter. */
+export const POINT_DECIMALS = 5;
 
 const SHADINGS: readonly Shading[] = ["pvi", "party", "colors"];
 const LABELS_ON: readonly LabelsOn[] = ["shaded", "base", "overlay"];
@@ -63,7 +71,23 @@ export function normalize(state: ViewState): ViewState {
   const offered = [state.base, overlay].some((l) => l !== null && shadingsFor(l).includes(state.shading));
   const shading = offered ? state.shading : DEFAULT_VIEW.shading;
   const labelsOn: LabelsOn = overlay === null ? "shaded" : state.labelsOn;
-  return { ...state, overlay, shadeOn, shading, labelsOn, opacity: snapOpacity(state.opacity) };
+  return { ...state, overlay, shadeOn, shading, labelsOn, opacity: snapOpacity(state.opacity), at: roundPoint(state.at) };
+}
+
+/** A point rounded for the URL, or null when it is not in or near Massachusetts. */
+export function roundPoint(point: [number, number] | null): [number, number] | null {
+  if (point === null) return null;
+  const [lat, lng] = point;
+  if (!inMassachusettsBox(lng, lat)) return null;
+  const f = 10 ** POINT_DECIMALS;
+  return [Math.round(lat * f) / f, Math.round(lng * f) / f];
+}
+
+const POINT_PATTERN = /^(-?\d{1,3}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/;
+
+function parsePoint(value: string | null): [number, number] | null {
+  const match = value === null ? null : POINT_PATTERN.exec(value);
+  return match ? roundPoint([Number(match[1]), Number(match[2])]) : null;
 }
 
 /** An opacity snapped to the slider's nearest step, or null when missing or out of range. */
@@ -135,6 +159,7 @@ export function parseFragment(hash: string): ViewState {
     labelsOn: LABELS_ON.includes(labelsOn as LabelsOn) ? (labelsOn as LabelsOn) : DEFAULT_VIEW.labelsOn,
     opacity: opacity !== null && /^\d+$/.test(opacity) ? Number(opacity) : null,
     tab: tab && TAB_PATTERN.test(tab) ? tab : DEFAULT_TAB,
+    at: parsePoint(params.get("at")),
     overlayError: overlayParam !== null && !validOverlay ? overlayParam : null,
   });
 }
@@ -149,6 +174,7 @@ export function serializeFragment(state: ViewState): string {
   if (s.labelsOn !== DEFAULT_VIEW.labelsOn) params.push(`labels-on=${s.labelsOn}`);
   if (s.opacity !== null) params.push(`opacity=${s.opacity}`);
   if (s.tab !== DEFAULT_TAB) params.push(`tab=${s.tab}`);
+  if (s.at !== null) params.push(`at=${s.at[0].toFixed(POINT_DECIMALS)},${s.at[1].toFixed(POINT_DECIMALS)}`);
   const path = s.selected ? `/${s.selected}` : "/";
   if (path === "/" && params.length === 0) return "";
   return `#${path}${params.length ? `?${params.join("&")}` : ""}`;

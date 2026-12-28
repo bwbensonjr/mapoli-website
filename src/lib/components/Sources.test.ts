@@ -32,5 +32,7 @@ test("lists the sources and the manifest's dates", () => {
     "href",
     "https://www.openstreetmap.org/copyright",
   );
+  expect(screen.getByRole("link", { name: /MassGIS geocoding service/ })).toBeInTheDocument();
+  expect(text).toMatch(/looks like a\s+street address is sent to it/);
   expect(text).toContain("Chelmsford precincts 5A and 5B are swapped upstream.");
 });

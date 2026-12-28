@@ -4,10 +4,13 @@
 import { getContext, setContext } from "svelte";
 import { PrecinctIndex, type Atlas } from "./data/atlas";
 import { GeometryIndex, type AreaFeature } from "./data/geo";
+import { locate, type PointLocation } from "./data/locate";
 import { electionsPath, type DataLoader } from "./data/loader";
 import type { OfficeElectionsFile } from "./data/types";
 import { OFFICE_IDS, type OfficeId } from "./layers";
+import { massGisGeocoder, type Geocoder, type LocatedAddress } from "./geocode";
 import { buildIndex, type SearchIndex } from "./search";
+import { roundPoint } from "./state/view";
 import { ViewStore, type HistoryPort } from "./state/store.svelte";
 
 export type LoadStatus = "idle" | "loading" | "ready" | "error";
@@ -71,8 +74,23 @@ export class AppState {
   highlight = $state<string | null>(null);
   /** Counts requests to fit the map to the whole state; the map watches it. */
   stateFit = $state(0);
+  /** Counts requests to fit the map to the pinned point; the map watches it. */
+  pinFit = $state(0);
+  readonly geocoder: Geocoder;
+  /**
+   * The street address last located, with its rounded point. Kept only in
+   * memory, never in the URL; shown while the URL's point matches.
+   */
+  #located = $state.raw<{ at: [number, number]; address: string } | null>(null);
 
-  constructor(atlas: Atlas, loader: DataLoader, history: HistoryPort) {
+  /** What contains the pinned point, or null with no pin or a pin in no town. */
+  readonly location: PointLocation | null = $derived.by(() => {
+    const at = this.view.at;
+    return at ? locate(this.geometry, at[1], at[0]) : null;
+  });
+
+  constructor(atlas: Atlas, loader: DataLoader, history: HistoryPort, geocoder: Geocoder = massGisGeocoder()) {
+    this.geocoder = geocoder;
     this.atlas = atlas;
     this.loader = loader;
     this.view = new ViewStore(history);
@@ -97,6 +115,43 @@ export class AppState {
     this.highlight = null;
     this.view.reset();
     this.requestStateFit();
+  };
+
+  /** The street address for the current pin, when this session located it. */
+  get pinnedAddress(): string | null {
+    const at = this.view.at;
+    const located = this.#located;
+    return at && located && located.at[0] === at[0] && located.at[1] === at[1] ? located.address : null;
+  }
+
+  /** What to call the pin: the street address, or the town for a shared link. */
+  get pinLabel(): string | null {
+    const location = this.location;
+    if (!location) return null;
+    const town = this.atlas.municipality(location.town.id)?.name ?? "Massachusetts";
+    return this.pinnedAddress ?? `Pinned location in ${town}`;
+  }
+
+  /**
+   * Pin a located address and show what contains it. Returns a message when
+   * the point is not in a Massachusetts city or town, and pins nothing.
+   */
+  locateAddress = (found: LocatedAddress): string | null => {
+    const at = roundPoint([found.lat, found.lng]);
+    if (!at || !locate(this.geometry, at[1], at[0])) {
+      return "That address is not inside a Massachusetts city or town.";
+    }
+    this.highlight = null;
+    this.#located = { at, address: found.address };
+    this.view.locate(at);
+    this.pinFit++;
+    return null;
+  };
+
+  /** Load what the address panel's precinct row needs. */
+  loadPrecinctLookup = (): void => {
+    this.precinctShapes.ensure();
+    this.precinctRows.ensure();
   };
 
   /** Ask the map to show the whole state, leaving the view state alone. */

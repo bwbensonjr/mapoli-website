@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import App from "./App.svelte";
 import { DataLoader } from "./lib/data/loader";
+import type { Geocoder } from "./lib/geocode";
 import {
+  BOSTON_BOXES,
+  BOSTON_PRECINCT_BOXES,
+  boxTopology,
   districtsFile,
   election,
   EMPTY_TOPOLOGY,
@@ -45,15 +49,22 @@ function dataFiles(): Record<string, unknown> {
   };
 }
 
-function setup(hash = "", failing = new Set<string>()) {
-  const data = dataFiles();
+/** A geocoder that finds nothing, so no test reaches the real service. */
+const NO_GEOCODER: Geocoder = { suggest: async () => [], find: async () => null };
+
+function setup(
+  hash = "",
+  failing = new Set<string>(),
+  options: { geocoder?: Geocoder; data?: Record<string, unknown> } = {},
+) {
+  const data = { ...dataFiles(), ...options.data };
   const fetcher = vi.fn(async (url: string) => {
     const path = url.slice(`${BASE}data/`.length);
     if (failing.has(path) || !(path in data)) return new Response("unavailable", { status: 503 });
     return new Response(JSON.stringify(data[path]));
   });
   const history = new FakeHistory(hash);
-  render(App, { loader: new DataLoader(BASE, fetcher), history });
+  render(App, { loader: new DataLoader(BASE, fetcher), history, geocoder: options.geocoder ?? NO_GEOCODER });
   const fetched = () => fetcher.mock.calls.map(([url]) => url.slice(`${BASE}data/`.length));
   return { history, fetched, failing, user: userEvent.setup() };
 }
@@ -285,5 +296,105 @@ describe("the atlas", () => {
     for (let i = 0; i < 20 && document.activeElement?.textContent !== "1st Suffolk"; i++) await user.tab();
     await user.keyboard("{Enter}");
     expect(screen.getByRole("heading", { level: 2, name: "1st Suffolk" })).toHaveFocus();
+  });
+});
+
+describe("address lookup", () => {
+  // Boston as two boxes split at longitude -71.05; see BOSTON_BOXES.
+  const ADDRESS_DATA = {
+    "boundaries.topojson": boxTopology(BOSTON_BOXES),
+    "precincts.topojson": boxTopology(BOSTON_PRECINCT_BOXES),
+    "precincts.json": precinctsFile([precinct("boston", "Boston", "1", "1"), precinct("boston", "Boston", "1", "2")]),
+  };
+  const WEST: Geocoder = {
+    suggest: async () => [{ label: "1 Main St, Boston, MA 02108", magicKey: "k" }],
+    find: async () => ({ address: "1 Main St, Boston, MA 02108", lng: -71.08, lat: 42.35 }),
+  };
+
+  function setupAddress(hash = "", geocoder: Geocoder = WEST) {
+    return setup(hash, new Set(), { geocoder, data: ADDRESS_DATA });
+  }
+
+  async function locateMainStreet(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(await screen.findByRole("combobox", { name: /^Search/ }), "1 main st");
+    await user.click(await screen.findByText("1 Main St, Boston, MA 02108"));
+    return screen.findByRole("heading", { level: 2, name: "1 Main St, Boston, MA 02108" });
+  }
+
+  test("locating an address lists its town, precinct, and districts", async () => {
+    const { history, user } = setupAddress("#/city-town/lowell");
+    await locateMainStreet(user);
+    expect(history.hash()).toBe("#/?at=42.35000,-71.08000");
+    expect(history.pushes).toBe(1);
+    const table = screen.getByRole("table", { name: /contain this address/ });
+    expect(within(table).getByRole("row", { name: /City or town/ })).toHaveTextContent("Boston");
+    expect(await within(table).findByRole("button", { name: "Boston Ward 1 Precinct 1" })).toBeInTheDocument();
+    expect(within(table).getByRole("row", { name: /State Representative/ })).toHaveTextContent(
+      "1st Suffolk Adrian Madaro (D-Boston)",
+    );
+    expect(within(table).getByRole("row", { name: /State Senate/ })).toHaveTextContent("1st Suffolk Nick Collins");
+    expect(within(table).getByRole("row", { name: /Governor's Council/ })).toHaveTextContent("4th District");
+    expect(within(table).getByRole("row", { name: /U.S. House/ })).toHaveTextContent("8th District Stephen Lynch");
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  test("choosing a district keeps the pin and offers the way back", async () => {
+    const { history, user } = setupAddress();
+    await locateMainStreet(user);
+    await user.click(screen.getByRole("button", { name: "8th District" }));
+    expect(screen.getByRole("heading", { level: 2, name: "8th District" })).toBeInTheDocument();
+    expect(history.hash()).toBe("#/us-house/eighth?at=42.35000,-71.08000");
+    await user.click(screen.getByRole("button", { name: "Back to 1 Main St, Boston, MA 02108" }));
+    expect(screen.getByRole("heading", { level: 2, name: "1 Main St, Boston, MA 02108" })).toBeInTheDocument();
+    expect(history.hash()).toBe("#/?at=42.35000,-71.08000");
+  });
+
+  test("Escape with a district selected returns to the address", async () => {
+    const { user } = setupAddress();
+    await locateMainStreet(user);
+    await user.click(within(screen.getByRole("row", { name: /State Senate/ })).getByRole("button"));
+    expect(screen.getByRole("heading", { level: 2, name: "1st Suffolk" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("heading", { level: 2, name: "1 Main St, Boston, MA 02108" })).toBeInTheDocument();
+  });
+
+  test("the clear button removes the pin, and Back brings it back", async () => {
+    const { history, user } = setupAddress();
+    await locateMainStreet(user);
+    await user.click(screen.getByRole("button", { name: "Remove the address pin" }));
+    expect(history.hash()).toBe("");
+    expect(screen.getByRole("heading", { level: 2, name: "State Representative districts" })).toBeInTheDocument();
+    history.back();
+    expect(await screen.findByRole("heading", { level: 2, name: "1 Main St, Boston, MA 02108" })).toBeInTheDocument();
+  });
+
+  test("a shared link names the town in place of the address", async () => {
+    setupAddress("#/?at=42.35,-71.02");
+    expect(await screen.findByRole("heading", { level: 2, name: "Pinned location in Boston" })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /State Representative/ })).toHaveTextContent("10th Suffolk");
+  });
+
+  test("an address near a district line is flagged", async () => {
+    setupAddress("#/?at=42.35,-71.0504");
+    await screen.findByRole("heading", { level: 2, name: "Pinned location in Boston" });
+    const note = screen.getByRole("note");
+    expect(note).toHaveTextContent("within 75 meters of a State Representative boundary");
+    expect(within(note).getByRole("link", { name: /voter lookup/ })).toHaveAttribute(
+      "href",
+      "https://www.sec.state.ma.us/WhereDoIVoteMA/WhereDoIVote",
+    );
+  });
+
+  test("a point in a URL outside every town is reported and the rest of the view applies", async () => {
+    setupAddress("#/?base=city-town&at=42.35,-70.5");
+    expect(await screen.findByRole("alert")).toHaveTextContent("not inside a Massachusetts city or town");
+    expect(screen.getByRole("heading", { name: "Cities and towns" })).toBeInTheDocument();
+  });
+
+  test("the page title removes the pin", async () => {
+    const { history, user } = setupAddress("#/?at=42.35,-71.08");
+    await screen.findByRole("heading", { level: 2, name: "Pinned location in Boston" });
+    await user.click(screen.getByRole("link", { name: "Massachusetts Legislative Atlas" }));
+    expect(history.hash()).toBe("");
   });
 });
