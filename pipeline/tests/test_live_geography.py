@@ -63,3 +63,38 @@ def test_boston_state_rep_overlaps(live_pieces):
     boston = [r for r in town_rep["rows"] if r["a"] == "city-town/boston"]
     assert len(boston) == 16
     assert sum(r["share_of_a"] for r in boston) == pytest.approx(1.0)
+
+
+def _stray_lines(shape) -> list[str]:
+    """Thin strips of another feature (or of nothing) reaching into a district.
+
+    A notch narrower than 8 m and longer than 300 m, or any hole narrower
+    than 12 m, is drawn on the map as a stray line inside the district.
+    """
+    import shapely
+    from shapely.geometry import Polygon
+
+    found = []
+    notches = shape.buffer(30).buffer(-30).difference(shape)
+    for notch in shapely.get_parts(notches):
+        if notch.area > 1500 and 2 * notch.area / notch.length < 8 and notch.length / 2 > 300:
+            found.append(f"notch {notch.length / 2:.0f} m long")
+    for part in shapely.get_parts(shape):
+        for ring in getattr(part, "interiors", []):
+            hole = Polygon(ring)
+            if 2 * hole.area / hole.length < 12:
+                found.append(f"hole of {hole.area:.0f} m2")
+    return found
+
+
+def test_districts_have_no_stray_lines(live_topology):
+    import geopandas as gpd
+
+    boundaries = Topology.read(live_topology["boundaries.topojson"])
+    problems = []
+    for layer in boundaries.layers():
+        features = boundaries.features(layer)
+        shapes = gpd.GeoSeries([f.shape for f in features], crs="EPSG:4326").to_crs("EPSG:26986")
+        for feature, shape in zip(features, shapes, strict=True):
+            problems += [f"{feature.id}: {p}" for p in _stray_lines(shape)]
+    assert problems == []

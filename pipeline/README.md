@@ -201,6 +201,41 @@ in `config.py` (2021). When ma-election-db publishes a new cycle:
 6. If the data files change shape, raise `SCHEMA_VERSION`, then run
    `mapoli-data schema` and `npm run types`.
 
+## Cleaning the precinct mosaic
+
+The 2022 precinct map does not tile cleanly. About 8,300 cracks, each under
+10 m wide, run between neighboring precincts and often join into networks
+kilometers long. More than 1,000 pairs of precincts overlap, and a few
+precincts carry strips a few meters wide that run between their neighbors.
+Each district is dissolved from its precincts, so any of these can leave a
+thin strip of one district (or of nothing) inside another. The map draws that
+strip as a stray line, as it once did in Second Middlesex and Second
+Franklin. The build cleans the precincts in two stages before it dissolves
+them.
+
+`src/mapoli_data/repair.py` works on the unsimplified pieces, in meters:
+
+| Step | What it does |
+|---|---|
+| overlaps | Gives each overlap to the precinct whose body covers it. A precinct's body is the precinct minus its strips narrower than 20 m. Where both bodies cover it, the larger precinct keeps it. |
+| strips | Trims strips under 12 m wide and over 200 m long that lie inside the map, not on the coast or the state line. Small parts that this cuts off go with them. |
+| outer cracks | Fills cracks that open onto the coast or the state line. Each one is split among the precincts along it, nearest precinct first. |
+
+Then mapshaper's `-clean` fills the interior cracks (`SimplifySettings` in
+`src/mapoli_data/geography.py`):
+
+| Setting | Value | Why |
+|---|---|---|
+| `snap-interval` | 0.00005 degrees (about 4-5 m) | Snaps facing vertices across a crack. That pinches each long crack into short gaps, and each gap is filled from the precincts it borders. Without it, a crack network goes whole to one precinct and becomes a strip reaching into its neighbors. |
+| `gap-width` | 70 m | Gaps narrower than this are filled. The width is pinned because mapshaper's automatic value moves with the geometry. Ponds and other real holes are wider. |
+| `close-outer-gaps` | on | Pinches the narrow mouths of outer cracks that the repair step left open. |
+
+The live test `test_districts_have_no_stray_lines` builds the topology and
+fails if a feature has a notch narrower than 8 m and longer than 300 m, or a
+hole narrower than 12 m. Before these steps it found 57 such problems. A few
+coastal notches remain, and they are real: they are inlets in a single
+precinct's own shoreline, such as Chilmark's.
+
 ## Simplification and the size budget
 
 The design's goal is that the app plus the data it loads at startup stay

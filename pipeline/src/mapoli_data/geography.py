@@ -1,9 +1,10 @@
 """Precinct pieces and the five layers dissolved from them.
 
 geopandas prepares the pieces (identifiers, district assignments, known gaps,
-equal-area measurements), and mapshaper builds the web topology: one
-simplification of the shared precinct arcs, then a dissolve for each derived
-layer, so every town and district edge is made of precinct edges.
+repairs to the mosaic, equal-area measurements), and mapshaper builds the web
+topology: one cleaning and simplification of the shared precinct arcs, then a
+dissolve for each derived layer, so every town and district edge is made of
+precinct edges.
 """
 
 import json
@@ -28,6 +29,7 @@ from .config import (
 from .gaps import GapTracker
 from .identity import municipality_id, precinct_id
 from .inputs import PRECINCT_GEOMETRY_COLUMNS, Inputs, source_name
+from .repair import repair_pieces
 
 EQUAL_AREA_CRS = "EPSG:5070"
 WEB_CRS = "EPSG:4326"
@@ -50,6 +52,13 @@ class SimplifySettings:
 
     retain_percent: float = 85.0
     quantization: int = 100_000
+    # Vertices of neighboring precincts within this distance (degrees, about
+    # 4-5 m) are snapped together. That pinches the long cracks between
+    # neighbors into short gaps, each filled from the precincts it borders.
+    snap_interval: float = 0.00005
+    # Gaps narrower than this are filled. Pinned, since mapshaper's automatic
+    # width (about 70 m for these precincts) moves with the geometry.
+    gap_width: str = "70m"
 
 
 def prepare_pieces(inputs: Inputs, gaps: GapTracker, errors: list[str]) -> gpd.GeoDataFrame:
@@ -131,7 +140,7 @@ def prepare_pieces(inputs: Inputs, gaps: GapTracker, errors: list[str]) -> gpd.G
     for piece_id in pieces.loc[pieces["population"].isna(), "id"]:
         errors.append(f"{source_name('precinct_demographics')}: no population for {piece_id}")
 
-    pieces = gpd.GeoDataFrame(pieces, geometry="geometry", crs=geo.crs)
+    pieces = repair_pieces(gpd.GeoDataFrame(pieces, geometry="geometry", crs=geo.crs))
     pieces["area_m2"] = pieces.geometry.to_crs(EQUAL_AREA_CRS).area
     return pieces.sort_values("id").reset_index(drop=True)
 
@@ -174,6 +183,8 @@ def check_municipality_count(
 def dissolved_areas(pieces: gpd.GeoDataFrame) -> dict[str, dict[str, float]]:
     """Area in square meters of each derived feature, unsimplified, in EPSG:5070."""
     equal_area = pieces[[*LAYER_COLUMNS.values(), "geometry"]].to_crs(EQUAL_AREA_CRS)
+    # Reprojection can make pieces that touch themselves at a point invalid.
+    equal_area["geometry"] = equal_area.geometry.make_valid()
     areas: dict[str, dict[str, float]] = {}
     for layer, column in LAYER_COLUMNS.items():
         dissolved = equal_area[[column, "geometry"]].dissolve(by=column)
@@ -259,6 +270,9 @@ def build_topology(
             str(source),
             "name=precinct",
             "-clean",
+            f"snap-interval={settings.snap_interval}",
+            f"gap-width={settings.gap_width}",
+            "close-outer-gaps",
             "-simplify",
             "weighted",
             "keep-shapes",
