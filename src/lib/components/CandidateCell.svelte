@@ -3,7 +3,7 @@
   // party and home town, as "Thomas M. Stanley (D-Waltham)", and the share of
   // the vote.
   import type { Candidate } from "../data/types";
-  import { formatShare, partyAndTown } from "../format";
+  import { formatVoteShare, partyAndTown } from "../format";
 
   let { candidate, winner }: { candidate: Candidate | null; winner: boolean } = $props();
 </script>
@@ -16,7 +16,7 @@
           >{" (winner)"}</span
         >{/if}
     </span>
-    <span class={["share", { won: winner }]}>{formatShare(candidate.percent)}</span>
+    <span class={["share", { won: winner }]}>{formatVoteShare(candidate.percent)}</span>
   </span>
 {/if}
 

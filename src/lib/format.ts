@@ -26,6 +26,18 @@ export function formatShare(value: number | null | undefined, digits = 1): strin
   return `${(value * 100).toFixed(digits)}%`;
 }
 
+/**
+ * A candidate's vote share as a whole percentage, e.g. 0.543 -> "54%". Shares
+ * that round to 0 or 100 without being exactly that read "<1%" and ">99%", so
+ * a nearly unopposed race does not look uncontested.
+ */
+export function formatVoteShare(value: number | null | undefined): string {
+  if (value === null || value === undefined) return MISSING;
+  if (value > 0 && value < 0.005) return "<1%";
+  if (value >= 0.995 && value < 1) return ">99%";
+  return `${Math.round(value * 100)}%`;
+}
+
 /** A population share as a whole percentage, with "<1%" for small nonzero shares. */
 export function formatPopShare(value: number | null | undefined): string {
   if (value === null || value === undefined) return MISSING;

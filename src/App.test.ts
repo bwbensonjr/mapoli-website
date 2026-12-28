@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import App from "./App.svelte";
@@ -164,6 +164,58 @@ describe("the atlas", () => {
     expect(history.hash()).toBe("#/state-rep/tenth-suffolk?overlay=city-town");
     await user.keyboard("{Escape}");
     expect(shade).toHaveValue("base");
+  });
+
+  test("the Labels control is disabled until there is an overlay", async () => {
+    const { history, user } = setup();
+    const labels = await screen.findByRole("combobox", { name: "Labels" });
+    expect(labels).toBeDisabled();
+    expect(labels).toHaveValue("shaded");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Overlay" }), "city-town");
+    expect(labels).toBeEnabled();
+    await user.selectOptions(labels, "overlay");
+    expect(within(labels).getByRole("option", { selected: true })).toHaveTextContent("Cities and towns (overlay)");
+    expect(history.hash()).toBe("#/?overlay=city-town&labels-on=overlay");
+    await user.selectOptions(labels, "base");
+    expect(history.hash()).toBe("#/?overlay=city-town&labels-on=base");
+  });
+
+  test("removing the overlay puts the labels back on the shaded layer", async () => {
+    const { history, user } = setup("#/?overlay=city-town&labels-on=overlay");
+    const labels = await screen.findByRole("combobox", { name: "Labels" });
+    expect(labels).toHaveValue("overlay");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Overlay" }), "");
+    expect(labels).toHaveValue("shaded");
+    expect(labels).toBeDisabled();
+    expect(history.hash()).toBe("");
+  });
+
+  test("the fill opacity slider shows the default and is written once moved", async () => {
+    const { history } = setup("#/?shade=pvi");
+    const slider = await screen.findByRole("slider", { name: "Fill opacity" });
+    expect(slider).toHaveValue("45");
+    expect(slider).toHaveAttribute("aria-valuetext", "45%");
+    expect(history.hash()).toBe("#/?shade=pvi");
+    await fireEvent.input(slider, { target: { value: "80" } });
+    expect(history.hash()).toBe("#/?shade=pvi&opacity=80");
+    expect(slider).toHaveAttribute("aria-valuetext", "80%");
+  });
+
+  test("map colors default to 50%, and a set opacity holds across shadings", async () => {
+    const { user } = setup();
+    const slider = await screen.findByRole("slider", { name: "Fill opacity" });
+    expect(slider).toHaveValue("50");
+    await fireEvent.input(slider, { target: { value: "30" } });
+    await user.selectOptions(screen.getByRole("combobox", { name: "Shading" }), "pvi");
+    expect(slider).toHaveValue("30");
+  });
+
+  test("moving the slider adds no history entries", async () => {
+    const { history } = setup();
+    const slider = await screen.findByRole("slider", { name: "Fill opacity" });
+    for (const value of ["55", "60", "65", "70"]) await fireEvent.input(slider, { target: { value } });
+    expect(history.entries).toEqual(["#/?opacity=70"]);
+    expect(history.pushes).toBe(0);
   });
 
   test("an unknown overlay in a URL is reported and the rest of the view applies", async () => {

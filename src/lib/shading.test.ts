@@ -11,6 +11,7 @@ import {
   pviColor,
   pviFill,
   pviTick,
+  SELECTED_FILL_OPACITY,
   swatchBackground,
 } from "./shading";
 
@@ -82,6 +83,20 @@ describe("fill opacity", () => {
       expect(fillOpacity(shading)).toBeLessThanOrEqual(0.5);
       expect(fillOpacity(shading, true)).toBeLessThan(fillOpacity(shading));
     }
+  });
+
+  test("follows the user's setting for every shading", () => {
+    for (const shading of ["pvi", "party", "colors"] as const) {
+      expect(fillOpacity(shading, false, 80)).toBeCloseTo(0.8);
+      expect(fillOpacity(shading, false, 30)).toBeCloseTo(0.3);
+    }
+  });
+
+  test("keeps the selected fill clearly lighter at every setting", () => {
+    for (const percent of [10, 45, 90]) {
+      expect(fillOpacity("pvi", true, percent)).toBeLessThan(fillOpacity("pvi", false, percent) / 2);
+    }
+    expect(fillOpacity("pvi", true, 45)).toBeCloseTo(SELECTED_FILL_OPACITY);
   });
 
   test("gives map colors at least the opacity of PVI and party", () => {

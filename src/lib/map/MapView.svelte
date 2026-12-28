@@ -2,7 +2,7 @@
   // The Leaflet map: one shaded, clickable layer (the base layer or the
   // overlay); the other one as outlines that ignore the pointer; the selection
   // outline, which stays when the layers change; the outline of a feature
-  // hovered in a table; and labels that fit.
+  // hovered in a table; and labels, on the shaded layer or the one chosen, that fit.
   import type { Feature } from "geojson";
   import L from "leaflet";
   import { untrack } from "svelte";
@@ -46,10 +46,10 @@
 
   let container: HTMLDivElement;
   let map = $state.raw<L.Map | null>(null);
-  let shadedGeo = $state.raw<L.GeoJSON | null>(null);
   let renderers: Record<"shaded" | "outlines" | "selection" | "highlight", L.Canvas>;
   let labelGroup: L.LayerGroup;
   let shading: Shading = "pvi";
+  let opacity: number | null = null;
   /** The shaded layer's border weight step, from the zoom; see borderWeight. */
   let borderStep = 0;
 
@@ -111,12 +111,12 @@
   });
 
   // Load precinct shapes the first time precincts are shown or selected, and
-  // precinct rows when precincts are shaded.
+  // precinct rows when precincts are shaded or labeled.
   $effect(() => {
     const view = app.view;
     const shown = view.base === "precinct" || view.overlay === "precinct";
     if (shown || layerOf(view.selected ?? "") === "precinct") app.precinctShapes.ensure();
-    if (view.shadedLayer === "precinct") app.precinctRows.ensure();
+    if (view.shadedLayer === "precinct" || view.labeledLayer === "precinct") app.precinctRows.ensure();
   });
 
   // The shaded layer: rebuilt when the layer changes, restyled when the
@@ -127,14 +127,15 @@
     if (!m) return;
     const layer = app.view.shadedLayer;
     const nextShading = app.view.effectiveShading;
+    const nextOpacity = app.view.opacity;
     const features = layer === "precinct" ? app.precinctShapes.value : app.geometry.layer(layer);
     if (layer === "precinct") void app.precinctRows.value;
     untrack(() => {
       shading = nextShading;
+      opacity = nextOpacity;
       if (!features) {
         built?.geo.remove();
         built = null;
-        shadedGeo = null;
         return;
       }
       if (built && built.layer === layer && built.features === features) {
@@ -146,7 +147,6 @@
       const geo = createShaded(features);
       geo.addTo(m);
       built = { layer, features, geo };
-      shadedGeo = geo;
     });
   });
 
@@ -228,7 +228,7 @@
     });
   });
 
-  // Labels for the shaded layer, recomputed when it changes and after each move.
+  // Labels for the labeled layer, recomputed when it changes and after each move.
   interface LabelItem {
     id: string;
     text: string;
@@ -241,10 +241,12 @@
   }
   let labelItems: LabelItem[] = [];
   $effect(() => {
-    const geo = shadedGeo;
-    const rows = built?.layer === "precinct" ? app.precinctRows.value : null;
+    const m = map;
+    const layer = app.view.labeledLayer;
+    const features = layer === "precinct" ? app.precinctShapes.value : app.geometry.layer(layer);
+    const rows = layer === "precinct" ? app.precinctRows.value : null;
     untrack(() => {
-      labelItems = geo && built ? labelItemsFor(built.features, built.layer, rows !== null) : [];
+      labelItems = m && features ? labelItemsFor(features, layer, rows !== null) : [];
       drawLabels();
     });
   });
@@ -302,7 +304,7 @@
       opacity: 0.85,
       fill: true,
       fillColor: fill.kind === "color" ? fill.color : (hatch() as unknown as string),
-      fillOpacity: fillOpacity(shading, id === app.view.selected),
+      fillOpacity: fillOpacity(shading, id === app.view.selected, opacity),
     };
   }
 

@@ -8,7 +8,7 @@
   const app = getApp();
   const legend = $derived(legendFor(app.view.effectiveShading));
   // Colors are drawn as translucent as the map's fills, so they match.
-  const opacity = $derived(fillOpacity(app.view.effectiveShading));
+  const opacity = $derived(fillOpacity(app.view.effectiveShading, false, app.view.opacity));
   const gradient = $derived(
     `linear-gradient(to right, ${PVI_STOPS.map(
       (s) => `${s.color} ${((s.value + PVI_CLAMP) / (2 * PVI_CLAMP)) * 100}%`,

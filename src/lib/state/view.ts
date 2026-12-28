@@ -1,12 +1,19 @@
 // The atlas's view state and its URL fragment form:
 //   #/<layer>/<slug>?base=<layer>&overlay=<layer>&shade-on=overlay
-//     &shade=pvi|party|colors&tab=<tab>
+//     &shade=pvi|party|colors&labels-on=base|overlay&opacity=<10-90>&tab=<tab>
 // Values equal to the defaults are left out, so the default view is "".
 import { isLayer, isOffice, layerOf, type LayerId } from "../layers";
 
 export type Shading = "pvi" | "party" | "colors";
 /** Which layer the user chose to shade. */
 export type ShadeOn = "base" | "overlay";
+/** Which layer carries the labels: the shaded one, or a fixed one. */
+export type LabelsOn = "shaded" | "base" | "overlay";
+
+/** The fill opacity slider's range and step, in whole percent. */
+export const OPACITY_MIN = 10;
+export const OPACITY_MAX = 90;
+export const OPACITY_STEP = 5;
 
 export interface ViewState {
   /** The selected feature's identifier, such as "state-rep/tenth-suffolk". */
@@ -16,6 +23,9 @@ export interface ViewState {
   overlay: LayerId | null;
   shadeOn: ShadeOn;
   shading: Shading;
+  labelsOn: LabelsOn;
+  /** Fill opacity in whole percent, or null for each shading's default. */
+  opacity: number | null;
   tab: string;
   /** A URL overlay value that was not a layer that can be overlaid; never written back. */
   overlayError: string | null;
@@ -29,11 +39,14 @@ export const DEFAULT_VIEW: ViewState = Object.freeze({
   overlay: null,
   shadeOn: "base",
   shading: "colors",
+  labelsOn: "shaded",
+  opacity: null,
   tab: DEFAULT_TAB,
   overlayError: null,
 }) as ViewState;
 
 const SHADINGS: readonly Shading[] = ["pvi", "party", "colors"];
+const LABELS_ON: readonly LabelsOn[] = ["shaded", "base", "overlay"];
 const ID_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 const TAB_PATTERN = /^[a-z-]+$/;
 
@@ -49,7 +62,14 @@ export function normalize(state: ViewState): ViewState {
   // Kept if either shown layer offers it; effectiveShading picks what is drawn.
   const offered = [state.base, overlay].some((l) => l !== null && shadingsFor(l).includes(state.shading));
   const shading = offered ? state.shading : DEFAULT_VIEW.shading;
-  return { ...state, overlay, shadeOn, shading };
+  const labelsOn: LabelsOn = overlay === null ? "shaded" : state.labelsOn;
+  return { ...state, overlay, shadeOn, shading, labelsOn, opacity: snapOpacity(state.opacity) };
+}
+
+/** An opacity snapped to the slider's nearest step, or null when missing or out of range. */
+export function snapOpacity(value: number | null): number | null {
+  if (value === null || !Number.isFinite(value) || value < OPACITY_MIN || value > OPACITY_MAX) return null;
+  return Math.round(value / OPACITY_STEP) * OPACITY_STEP;
 }
 
 /**
@@ -67,6 +87,12 @@ export function shadedLayer(state: ViewState, dismissedFor: string | null = null
 /** Whether the selection moves the shading to the overlay. */
 export function autoShadesOverlay(state: ViewState): boolean {
   return state.overlay !== null && state.selected !== null && isOffice(layerOf(state.selected));
+}
+
+/** The layer that carries the labels: the shaded one unless the user fixed it. */
+export function labeledLayer(state: ViewState, dismissedFor: string | null = null): LayerId {
+  if (state.overlay === null || state.labelsOn === "shaded") return shadedLayer(state, dismissedFor);
+  return state.labelsOn === "base" ? state.base : state.overlay;
 }
 
 /** The layer drawn as outlines: whichever of base and overlay is not shaded. */
@@ -98,12 +124,16 @@ export function parseFragment(hash: string): ViewState {
   const validOverlay = isLayer(overlayParam) && overlayParam !== base;
   const shade = params.get("shade");
   const tab = params.get("tab");
+  const labelsOn = params.get("labels-on");
+  const opacity = params.get("opacity");
   return normalize({
     selected,
     base,
     overlay: validOverlay ? overlayParam : null,
     shadeOn: params.get("shade-on") === "overlay" ? "overlay" : "base",
     shading: SHADINGS.includes(shade as Shading) ? (shade as Shading) : DEFAULT_VIEW.shading,
+    labelsOn: LABELS_ON.includes(labelsOn as LabelsOn) ? (labelsOn as LabelsOn) : DEFAULT_VIEW.labelsOn,
+    opacity: opacity !== null && /^\d+$/.test(opacity) ? Number(opacity) : null,
     tab: tab && TAB_PATTERN.test(tab) ? tab : DEFAULT_TAB,
     overlayError: overlayParam !== null && !validOverlay ? overlayParam : null,
   });
@@ -116,6 +146,8 @@ export function serializeFragment(state: ViewState): string {
   if (s.overlay !== null) params.push(`overlay=${s.overlay}`);
   if (s.shadeOn !== DEFAULT_VIEW.shadeOn) params.push(`shade-on=${s.shadeOn}`);
   if (s.shading !== DEFAULT_VIEW.shading) params.push(`shade=${s.shading}`);
+  if (s.labelsOn !== DEFAULT_VIEW.labelsOn) params.push(`labels-on=${s.labelsOn}`);
+  if (s.opacity !== null) params.push(`opacity=${s.opacity}`);
   if (s.tab !== DEFAULT_TAB) params.push(`tab=${s.tab}`);
   const path = s.selected ? `/${s.selected}` : "/";
   if (path === "/" && params.length === 0) return "";

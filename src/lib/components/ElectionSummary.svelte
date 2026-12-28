@@ -1,7 +1,7 @@
 <script lang="ts">
   // A one-line summary of an election: its date and each candidate's share.
   import type { Election } from "../data/types";
-  import { formatDate, formatShare, partyAndTown } from "../format";
+  import { formatDate, formatVoteShare, partyAndTown } from "../format";
   import CandidateCell from "./CandidateCell.svelte";
 
   let { election }: { election: Election } = $props();
@@ -16,7 +16,7 @@
     <CandidateCell candidate={election.third_party} winner={election.winner.role === "third_party"} />
   {/if}
   {#if others}
-    <span>Won by <strong>{election.winner.name}</strong> {election.winner.role === "write_in" ? "(write-in)" : partyAndTown(election.winner.party, election.winner.city_town)}, {formatShare(election.winner.percent)}</span>
+    <span>Won by <strong>{election.winner.name}</strong> {election.winner.role === "write_in" ? "(write-in)" : partyAndTown(election.winner.party, election.winner.city_town)}, {formatVoteShare(election.winner.percent)}</span>
   {/if}
 </span>
 

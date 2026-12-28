@@ -1,9 +1,18 @@
 <script lang="ts">
   // Choose the base layer, the one outline overlay, which of the two is
-  // shaded, and the shading.
+  // shaded, which carries the labels, the shading, and the fill opacity.
   import { getApp } from "../app.svelte";
   import { LAYER_NAMES, LAYERS, type LayerId } from "../layers";
-  import { shadingsFor, type ShadeOn, type Shading } from "../state/view";
+  import { fillOpacity } from "../shading";
+  import {
+    OPACITY_MAX,
+    OPACITY_MIN,
+    OPACITY_STEP,
+    shadingsFor,
+    type LabelsOn,
+    type ShadeOn,
+    type Shading,
+  } from "../state/view";
 
   const app = getApp();
   const SHADING_NAMES: Record<Shading, string> = {
@@ -15,6 +24,10 @@
   const overlayChoices = $derived(LAYERS.filter((l) => l !== app.view.base));
   const shadeValue = $derived<ShadeOn>(
     app.view.overlay !== null && app.view.shadedLayer === app.view.overlay ? "overlay" : "base",
+  );
+  // The slider shows the opacity as drawn: the user's setting, or the shading's default.
+  const opacityValue = $derived(
+    app.view.opacity ?? Math.round(fillOpacity(app.view.effectiveShading) * 100),
   );
 </script>
 
@@ -56,6 +69,20 @@
     </select>
   </label>
   <label>
+    <span>Labels</span>
+    <select
+      value={app.view.labelsOn}
+      disabled={app.view.overlay === null}
+      onchange={(event) => app.view.setLabelsOn(event.currentTarget.value as LabelsOn)}
+    >
+      <option value="shaded">Shaded layer</option>
+      <option value="base">{LAYER_NAMES[app.view.base]} (base)</option>
+      {#if app.view.overlay !== null}
+        <option value="overlay">{LAYER_NAMES[app.view.overlay]} (overlay)</option>
+      {/if}
+    </select>
+  </label>
+  <label>
     <span>Shading</span>
     <select
       value={app.view.effectiveShading}
@@ -65,6 +92,19 @@
         <option value={shading}>{SHADING_NAMES[shading]}</option>
       {/each}
     </select>
+  </label>
+  <label>
+    <span>Fill opacity</span>
+    <input
+      type="range"
+      min={OPACITY_MIN}
+      max={OPACITY_MAX}
+      step={OPACITY_STEP}
+      value={opacityValue}
+      aria-valuetext={`${opacityValue}%`}
+      oninput={(event) => app.view.setOpacity(Number(event.currentTarget.value))}
+    />
+    <span class="opacity-value" aria-hidden="true">{opacityValue}%</span>
   </label>
   {#if app.view.overlayError !== null}
     <p class="overlay-error" role="alert">Overlay "{app.view.overlayError}" was not recognized.</p>
@@ -101,6 +141,15 @@
     border-radius: 6px;
     background: var(--surface);
     max-width: 12rem;
+  }
+
+  input[type="range"] {
+    width: 6rem;
+  }
+
+  .opacity-value {
+    min-width: 2.5rem;
+    font-variant-numeric: tabular-nums;
   }
 
   select:disabled {

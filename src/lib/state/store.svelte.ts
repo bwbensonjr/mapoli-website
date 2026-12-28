@@ -5,6 +5,8 @@ import {
   autoShadesOverlay,
   DEFAULT_TAB,
   effectiveShading,
+  labeledLayer,
+  type LabelsOn,
   normalize,
   outlinedLayer,
   parseFragment,
@@ -92,7 +94,21 @@ export class ViewStore {
     return this.#state.shading;
   }
 
-  /** The layer drawn filled, clickable, and labeled. */
+  get labelsOn(): LabelsOn {
+    return this.#state.labelsOn;
+  }
+
+  /** The layer that carries the labels. */
+  get labeledLayer(): LayerId {
+    return labeledLayer(this.#state, this.#dismissedFor);
+  }
+
+  /** The user's fill opacity in whole percent, or null for each shading's default. */
+  get opacity(): number | null {
+    return this.#state.opacity;
+  }
+
+  /** The layer drawn filled and clickable. */
   get shadedLayer(): LayerId {
     return shadedLayer(this.#state, this.#dismissedFor);
   }
@@ -143,6 +159,14 @@ export class ViewStore {
 
   setShading(shading: Shading): void {
     this.#commit({ ...this.#state, shading }, "replace");
+  }
+
+  setLabelsOn(labelsOn: LabelsOn): void {
+    this.#commit({ ...this.#state, labelsOn }, "replace");
+  }
+
+  setOpacity(opacity: number | null): void {
+    this.#commit({ ...this.#state, opacity }, "replace");
   }
 
   setTab(tab: string): void {

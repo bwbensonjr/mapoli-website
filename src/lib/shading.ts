@@ -81,8 +81,16 @@ export const FILL_OPACITY: Record<Shading, number> = {
 /** The selected feature's fill: faint, so its geography is the clearest. */
 export const SELECTED_FILL_OPACITY = 0.15;
 
-export function fillOpacity(shading: Shading, selected = false): number {
-  return selected ? SELECTED_FILL_OPACITY : FILL_OPACITY[shading];
+/**
+ * Fill opacity for a shading. `percent` is the user's setting from the fill
+ * opacity slider, or null for the defaults above. With a setting, the
+ * selected feature's fill is a third of it, today's ratio of 0.15 to 0.45, so
+ * it stays lighter than its neighbors at every setting.
+ */
+export function fillOpacity(shading: Shading, selected = false, percent: number | null = null): number {
+  if (percent === null) return selected ? SELECTED_FILL_OPACITY : FILL_OPACITY[shading];
+  const normal = percent / 100;
+  return selected ? normal / 3 : normal;
 }
 
 export type Fill = { kind: "color"; color: string } | { kind: "no-data" };

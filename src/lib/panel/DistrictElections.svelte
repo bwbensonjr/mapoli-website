@@ -5,7 +5,7 @@
   import CandidateCell from "../components/CandidateCell.svelte";
   import LoadError from "../components/LoadError.svelte";
   import type { District, Election } from "../data/types";
-  import { formatDate, formatShare, partyAndTown } from "../format";
+  import { formatDate, formatVoteShare, partyAndTown } from "../format";
 
   let { district }: { district: District } = $props();
   const app = getApp();
@@ -26,7 +26,7 @@
         {#if !["dem", "gop", "third_party"].includes(e.winner.role)}
           <div class="note">
             Won by <strong>{e.winner.name}</strong> {e.winner.role === "write_in" ? "(write-in)" : partyAndTown(e.winner.party, e.winner.city_town)},
-            {formatShare(e.winner.percent)}
+            {formatVoteShare(e.winner.percent)}
           </div>
         {/if}
       </td>

@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   DEFAULT_VIEW,
   effectiveShading,
+  labeledLayer,
   outlinedLayer,
   parseFragment,
   serializeFragment,
@@ -26,6 +27,8 @@ describe("URL fragment", () => {
       overlay: null,
       shadeOn: "base",
       shading: "colors",
+      labelsOn: "shaded",
+      opacity: null,
       tab: "overlaps",
       overlayError: null,
     };
@@ -41,11 +44,15 @@ describe("URL fragment", () => {
       overlay: "us-house",
       shadeOn: "overlay",
       shading: "party",
+      labelsOn: "base",
+      opacity: 70,
       tab: "overview",
       overlayError: null,
     };
     const hash = serializeFragment(view);
-    expect(hash).toBe("#/precinct/boston-6-9?base=state-senate&overlay=us-house&shade-on=overlay&shade=party");
+    expect(hash).toBe(
+      "#/precinct/boston-6-9?base=state-senate&overlay=us-house&shade-on=overlay&shade=party&labels-on=base&opacity=70",
+    );
     expect(parseFragment(hash)).toEqual(view);
   });
 
@@ -87,6 +94,48 @@ describe("URL fragment", () => {
     expect(view.selected).toBe("state-rep/no-such-district");
     expect(view.base).toBe("city-town");
     expect(view.tab).toBe("municipalities");
+  });
+
+  test("label placement is written only when fixed to a layer", () => {
+    expect(serializeFragment({ ...DEFAULT_VIEW, overlay: "city-town", labelsOn: "overlay" })).toBe(
+      "#/?overlay=city-town&labels-on=overlay",
+    );
+    expect(serializeFragment({ ...DEFAULT_VIEW, overlay: "city-town", labelsOn: "base" })).toBe(
+      "#/?overlay=city-town&labels-on=base",
+    );
+    expect(serializeFragment({ ...DEFAULT_VIEW, overlay: "city-town", labelsOn: "shaded" })).toBe(
+      "#/?overlay=city-town",
+    );
+    expect(parseFragment("#/?overlay=city-town&labels-on=overlay").labelsOn).toBe("overlay");
+  });
+
+  test("labels-on needs an overlay", () => {
+    const view = parseFragment("#/?labels-on=overlay");
+    expect(view.labelsOn).toBe("shaded");
+    expect(serializeFragment(view)).toBe("");
+  });
+
+  test("opacity is written once set, and snaps to the slider's steps", () => {
+    expect(serializeFragment({ ...DEFAULT_VIEW, opacity: 70 })).toBe("#/?opacity=70");
+    expect(parseFragment("#/?opacity=70").opacity).toBe(70);
+    expect(parseFragment("#/?opacity=72").opacity).toBe(70);
+    expect(parseFragment("#/?opacity=88").opacity).toBe(90);
+  });
+
+  test("invalid label placement and opacity are ignored", () => {
+    for (const hash of ["#/?opacity=300", "#/?opacity=5", "#/?opacity=-20", "#/?opacity=abc", "#/?opacity="]) {
+      expect(parseFragment(hash).opacity).toBeNull();
+    }
+    const view = parseFragment("#/?base=state-senate&overlay=city-town&labels-on=moon&opacity=300");
+    expect(view.labelsOn).toBe("shaded");
+    expect(view.opacity).toBeNull();
+    expect(serializeFragment(view)).toBe("#/?base=state-senate&overlay=city-town");
+  });
+
+  test("old URLs without the new parameters open with the defaults", () => {
+    const view = parseFragment("#/?base=state-senate&overlay=precinct&shade=pvi");
+    expect(view.labelsOn).toBe("shaded");
+    expect(view.opacity).toBeNull();
   });
 
   test("malformed values fall back to the defaults", () => {
@@ -171,6 +220,27 @@ describe("shaded layer", () => {
   });
 });
 
+describe("labeled layer", () => {
+  const senate: ViewState = { ...DEFAULT_VIEW, base: "state-senate", overlay: "precinct" };
+  const selected: ViewState = { ...senate, selected: "state-senate/first-middlesex" };
+
+  test("with no overlay the base layer is labeled", () => {
+    expect(labeledLayer({ ...DEFAULT_VIEW, labelsOn: "overlay" })).toBe("state-rep");
+  });
+
+  test("by default the labels follow the shading, through the district switch", () => {
+    expect(labeledLayer(senate)).toBe("state-senate");
+    expect(labeledLayer(selected)).toBe("precinct");
+    expect(labeledLayer(selected, "state-senate/first-middlesex")).toBe("state-senate");
+  });
+
+  test("labels fixed to a layer ignore the district switch", () => {
+    expect(labeledLayer({ ...selected, labelsOn: "base" })).toBe("state-senate");
+    expect(labeledLayer({ ...senate, labelsOn: "overlay" })).toBe("precinct");
+    expect(labeledLayer({ ...senate, shadeOn: "overlay", labelsOn: "base" })).toBe("state-senate");
+  });
+});
+
 describe("history", () => {
   test("opening a URL restores its view", () => {
     const history = new FakeHistory("#/city-town/boston?base=state-rep&tab=districts");
@@ -210,6 +280,28 @@ describe("history", () => {
     expect(history.entries).toHaveLength(2);
     history.back();
     expect(store.selected).toBeNull();
+  });
+
+  test("label and opacity changes replace the current entry", () => {
+    const history = new FakeHistory("#/?overlay=city-town");
+    const store = new ViewStore(history);
+    store.select("city-town/boston");
+    store.setLabelsOn("overlay");
+    for (const opacity of [50, 55, 60, 65]) store.setOpacity(opacity);
+    expect(history.entries).toHaveLength(2);
+    expect(history.entries.at(-1)).toBe("#/city-town/boston?overlay=city-town&labels-on=overlay&opacity=65");
+    expect(store.labeledLayer).toBe("city-town");
+    expect(store.opacity).toBe(65);
+    history.back();
+    expect(store.selected).toBeNull();
+  });
+
+  test("removing the labeled overlay puts the labels back on the shaded layer", () => {
+    const store = new ViewStore(new FakeHistory("#/?base=state-senate&overlay=city-town&labels-on=overlay"));
+    expect(store.labeledLayer).toBe("city-town");
+    store.setOverlay(null);
+    expect(store.labelsOn).toBe("shaded");
+    expect(store.labeledLayer).toBe("state-senate");
   });
 
   test("selecting a district of another office keeps the tab", () => {

@@ -4,7 +4,7 @@
   import { getApp } from "../app.svelte";
   import Table, { type Column } from "../components/Table.svelte";
   import type { District } from "../data/types";
-  import { capitalize, formatArea, formatShare, MISSING } from "../format";
+  import { capitalize, formatArea, formatShare, formatVoteShare, MISSING } from "../format";
   import { OFFICE_NAMES, type OfficeId } from "../layers";
 
   let { office }: { office: OfficeId } = $props();
@@ -36,7 +36,7 @@
     {
       id: "won",
       label: "Winner's share",
-      text: (d) => formatShare(d.latest_election.winner.percent),
+      text: (d) => formatVoteShare(d.latest_election.winner.percent),
       sort: (d) => d.latest_election.winner.percent,
       numeric: true,
     },
