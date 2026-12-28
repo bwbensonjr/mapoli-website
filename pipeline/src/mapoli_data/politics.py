@@ -220,7 +220,8 @@ def former_members(history: list[dict], incumbent_name: str) -> list[dict]:
             }
         else:
             member["first_won"] = record["date"]
-            member["current_boundaries"] = member["current_boundaries"] or bool(record["current_boundaries"])
+            if record["current_boundaries"]:
+                member["current_boundaries"] = True
     return list(members.values())
 
 

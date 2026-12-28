@@ -116,7 +116,9 @@ class FormerMember(Model):
     party_code: PartyCode
     first_won: str = Field(description="Date of the first election they won for the district.")
     last_won: str = Field(description="Date of the last election they won for the district.")
-    current_boundaries: bool = Field(description="True when any of those wins was under the current boundaries.")
+    current_boundaries: bool = Field(
+        description="True when any of those wins was under the current boundaries."
+    )
 
 
 class Summary(Model):
