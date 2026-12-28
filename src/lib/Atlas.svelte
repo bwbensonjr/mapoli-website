@@ -22,6 +22,13 @@
     }
   }
 
+  // The title restores the default view; modified clicks still open a new tab.
+  function onTitleClick(event: MouseEvent) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    app.resetView();
+  }
+
   function openSources() {
     if (typeof sources.showModal === "function") sources.showModal();
     else sources.setAttribute("open", "");
@@ -32,7 +39,7 @@
 
 <div class="atlas">
   <header class="top">
-    <h1>Massachusetts Legislative Atlas</h1>
+    <h1><a href="./" onclick={onTitleClick}>Massachusetts Legislative Atlas</a></h1>
     <Search index={app.searchIndex} onchoose={(id) => app.choose(id)} />
     <button type="button" class="plain-button" onclick={openSources}>Sources</button>
   </header>
@@ -75,6 +82,16 @@
 
   h1 {
     font-size: 1.1rem;
+  }
+
+  h1 a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  h1 a:hover,
+  h1 a:focus-visible {
+    text-decoration: underline;
   }
 
   .main {

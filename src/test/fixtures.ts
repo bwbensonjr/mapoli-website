@@ -4,6 +4,7 @@ import type {
   District,
   DistrictsFile,
   Election,
+  FormerMember,
   Manifest,
   Municipality,
   MunicipalitiesFile,
@@ -60,10 +61,12 @@ export function district(
   number: number,
   incumbent: string,
   party: "D" | "R" | "O" = "D",
+  formerMembers: FormerMember[] = [],
 ): District {
   return {
     counts: { municipalities: 1, precincts: 10 },
     demographics: { ...DEMOGRAPHICS, density_type: "high" },
+    former_members: formerMembers,
     id: `${office}/${slug}`,
     incumbent: {
       city_town: "Boston",
@@ -131,6 +134,13 @@ export const DISTRICTS: District[] = [
   district("state-rep", "third-berkshire", "Third Berkshire", "3rd Berkshire", 3, "Leigh Davis"),
   district("state-senate", "first-suffolk", "First Suffolk", "1st Suffolk", 1, "Nick Collins"),
   district("state-senate", "first-middlesex", "First Middlesex", "1st Middlesex", 1, "Edward Kennedy"),
+  district("state-rep", "thirty-seventh-middlesex", "Thirty-Seventh Middlesex", "37th Middlesex", 37, "Danillo A. Sena", "D", [
+    { current_boundaries: false, first_won: "2008-11-04", last_won: "2018-11-06", name: "Jennifer E. Benson", party_code: "D" },
+    { current_boundaries: false, first_won: "2002-11-05", last_won: "2006-11-07", name: "James B. Eldridge", party_code: "D" },
+  ]),
+  district("state-senate", "middlesex-and-worcester", "Middlesex and Worcester", "Middlesex and Worcester", 20, "James B. Eldridge", "D", [
+    { current_boundaries: true, first_won: "2022-11-08", last_won: "2022-11-08", name: "Pat Former", party_code: "R" },
+  ]),
   district("gov-council", "fourth", "Fourth District", "4th District", 4, "Christopher Iannella"),
   district("us-house", "eighth", "Eighth District", "8th District", 8, "Stephen Lynch"),
 ];
@@ -139,6 +149,7 @@ export const MUNICIPALITIES: Municipality[] = [
   municipality("boston", "Boston", "Suffolk"),
   municipality("bourne", "Bourne", "Barnstable"),
   municipality("lowell", "Lowell", "Middlesex"),
+  municipality("watertown", "Watertown", "Middlesex"),
   municipality("west-boylston", "West Boylston", "Worcester"),
 ];
 
@@ -166,6 +177,32 @@ export const OVERLAPS: OverlapPair[] = [
         precincts: 22,
         share_of_a: 0.063,
         share_of_b: 1,
+      },
+      {
+        a: "city-town/watertown",
+        a_within_b: false,
+        b: "state-rep/twenty-first-middlesex",
+        b_within_a: false,
+        population: 20000,
+        precincts: 8,
+        share_of_a: 0.6,
+        share_of_b: 0.5,
+      },
+    ],
+  },
+  {
+    a_layer: "city-town",
+    b_layer: "state-senate",
+    rows: [
+      {
+        a: "city-town/watertown",
+        a_within_b: true,
+        b: "state-senate/first-middlesex",
+        b_within_a: false,
+        population: 35000,
+        precincts: 12,
+        share_of_a: 1,
+        share_of_b: 0.2,
       },
     ],
   },

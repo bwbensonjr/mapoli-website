@@ -245,6 +245,13 @@
         "demographics": {
           "$ref": "#/$defs/DistrictDemographics"
         },
+        "former_members": {
+          "description": "Earlier winners other than the incumbent, newest last win first.",
+          "items": {
+            "$ref": "#/$defs/FormerMember"
+          },
+          "type": "array"
+        },
         "id": {
           "description": "Layer and slug, e.g. \"state-rep/tenth-suffolk\".",
           "type": "string"
@@ -297,6 +304,7 @@
         "name",
         "short_name",
         "incumbent",
+        "former_members",
         "latest_election",
         "pvi",
         "pvi_history",
@@ -579,6 +587,44 @@
         "third_party"
       ],
       "title": "Election",
+      "type": "object"
+    },
+    "FormerMember": {
+      "additionalProperties": false,
+      "description": "Someone other than the incumbent who won an election for the district.",
+      "properties": {
+        "current_boundaries": {
+          "description": "True when any of those wins was under the current boundaries.",
+          "type": "boolean"
+        },
+        "first_won": {
+          "description": "Date of the first election they won for the district.",
+          "type": "string"
+        },
+        "last_won": {
+          "description": "Date of the last election they won for the district.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "party_code": {
+          "enum": [
+            "D",
+            "R",
+            "O"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "party_code",
+        "first_won",
+        "last_won",
+        "current_boundaries"
+      ],
+      "title": "FormerMember",
       "type": "object"
     },
     "GapRecord": {

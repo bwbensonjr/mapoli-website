@@ -267,6 +267,28 @@ describe("history", () => {
     expect(store.selected).toBe("state-rep/tenth-suffolk");
   });
 
+  test("reset returns to the default view with one entry, and Back undoes it", () => {
+    const history = new FakeHistory("#/state-senate/first-middlesex?base=state-senate&overlay=precinct&opacity=70");
+    const store = new ViewStore(history);
+    store.reset();
+    expect(history.pushes).toBe(1);
+    expect(history.hash()).toBe(serializeFragment(DEFAULT_VIEW));
+    expect(store.state).toEqual(DEFAULT_VIEW);
+    history.back();
+    expect(store.selected).toBe("state-senate/first-middlesex");
+    expect(store.base).toBe("state-senate");
+    expect(store.opacity).toBe(70);
+  });
+
+  test("reset at the default view adds no entry and clears an overlay error", () => {
+    const history = new FakeHistory("#/?overlay=moon");
+    const store = new ViewStore(history);
+    expect(store.state.overlayError).toBe("moon");
+    store.reset();
+    expect(history.pushes).toBe(0);
+    expect(store.state.overlayError).toBeNull();
+  });
+
   test("overlay, shading, and tab changes replace the current entry", () => {
     const history = new FakeHistory();
     const store = new ViewStore(history);

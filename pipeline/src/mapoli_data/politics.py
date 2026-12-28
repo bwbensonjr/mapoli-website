@@ -196,6 +196,34 @@ def incumbent_of(latest: dict) -> dict:
     }
 
 
+def former_members(history: list[dict], incumbent_name: str) -> list[dict]:
+    """Everyone but the incumbent who won an election in `history`.
+
+    `history` is newest first. Each person appears once, by exact winner name,
+    with the first and last elections they won and whether any win was under
+    the current boundaries; the list is ordered by last win, newest first.
+    """
+    members: dict[str, dict] = {}
+    for record in history:
+        winner = record["winner"]
+        name = winner["name"]
+        if not name or name == incumbent_name:
+            continue
+        member = members.get(name)
+        if member is None:
+            members[name] = {
+                "name": name,
+                "party_code": winner["party_code"],
+                "first_won": record["date"],
+                "last_won": record["date"],
+                "current_boundaries": bool(record["current_boundaries"]),
+            }
+        else:
+            member["first_won"] = record["date"]
+            member["current_boundaries"] = member["current_boundaries"] or bool(record["current_boundaries"])
+    return list(members.values())
+
+
 # --- District PVI ------------------------------------------------------------
 
 

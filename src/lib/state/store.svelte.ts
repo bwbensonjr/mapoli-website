@@ -4,6 +4,7 @@ import { layerOf, type LayerId } from "../layers";
 import {
   autoShadesOverlay,
   DEFAULT_TAB,
+  DEFAULT_VIEW,
   effectiveShading,
   labeledLayer,
   type LabelsOn,
@@ -171,6 +172,19 @@ export class ViewStore {
 
   setTab(tab: string): void {
     this.#commit({ ...this.#state, tab }, "replace");
+  }
+
+  /**
+   * Return to the default view. Adds a history entry only when the view
+   * changes; an overlay error alone is cleared in place.
+   */
+  reset(): void {
+    if (sameView(DEFAULT_VIEW, this.#state)) {
+      this.#commit({ ...DEFAULT_VIEW }, "replace");
+      return;
+    }
+    this.#dismissedFor = null;
+    this.#commit({ ...DEFAULT_VIEW }, "push");
   }
 
   destroy(): void {

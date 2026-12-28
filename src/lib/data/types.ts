@@ -23,6 +23,10 @@ export interface District {
   counts: DistrictCounts;
   demographics: DistrictDemographics;
   /**
+   * Earlier winners other than the incumbent, newest last win first.
+   */
+  former_members: FormerMember[];
+  /**
    * Layer and slug, e.g. "state-rep/tenth-suffolk".
    */
   id: string;
@@ -66,6 +70,25 @@ export interface DistrictDemographics {
   population: number | null;
   white: number | null;
   white_working_class: number | null;
+}
+/**
+ * Someone other than the incumbent who won an election for the district.
+ */
+export interface FormerMember {
+  /**
+   * True when any of those wins was under the current boundaries.
+   */
+  current_boundaries: boolean;
+  /**
+   * Date of the first election they won for the district.
+   */
+  first_won: string;
+  /**
+   * Date of the last election they won for the district.
+   */
+  last_won: string;
+  name: string;
+  party_code: "D" | "R" | "O";
 }
 export interface Incumbent {
   city_town: string | null;

@@ -54,3 +54,28 @@ test("text with no match says so", async () => {
   expect(screen.getByText('No matches for "zzzz".')).toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("No matches");
 });
+
+test("arrow keys keep the active option in view and Enter chooses a containing district", async () => {
+  const { onchoose, input, user } = setup();
+  const scrolled: string[] = [];
+  const original = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (this: Element) {
+    scrolled.push(this.id);
+  };
+  try {
+    await user.type(input, "watertown");
+    const options = screen.getAllByRole("option");
+    expect(options.map((o) => o.querySelector(".label")?.textContent)).toEqual([
+      "Watertown",
+      "21st Middlesex",
+      "1st Middlesex",
+    ]);
+    expect(options[2]).toHaveTextContent("State Senate, Edward Kennedy (D-Boston), all of Watertown");
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    expect(scrolled.at(-1)).toBe("atlas-search-option-2");
+    await user.keyboard("{Enter}");
+    expect(onchoose).toHaveBeenCalledWith("state-senate/first-middlesex");
+  } finally {
+    Element.prototype.scrollIntoView = original;
+  }
+});

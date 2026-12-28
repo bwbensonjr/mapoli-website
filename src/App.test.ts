@@ -65,7 +65,7 @@ describe("the atlas", () => {
     const { fetched } = setup();
     expect(screen.getByRole("status")).toHaveTextContent("Loading the atlas");
     await screen.findByRole("heading", { name: "State Representative districts" });
-    expect(tableRows("State Representative districts, incumbents, and PVI")).toHaveLength(4);
+    expect(tableRows("State Representative districts, incumbents, and PVI")).toHaveLength(5);
     expect(fetched().sort()).toEqual([
       "boundaries.topojson",
       "districts.json",
@@ -110,6 +110,35 @@ describe("the atlas", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Boston" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Voting" })).toHaveAttribute("aria-selected", "true");
     expect(history.hash()).toBe("#/city-town/boston?tab=voting");
+  });
+
+  test("the page title restores the default view, and Back undoes it", async () => {
+    const start = "#/state-senate/first-middlesex?base=state-senate&overlay=precinct&opacity=70";
+    const { history, user } = setup(start);
+    await screen.findByRole("heading", { level: 2, name: "1st Middlesex" });
+    const title = screen.getByRole("link", { name: "Massachusetts Legislative Atlas" });
+    expect(title).toHaveAttribute("href", "./");
+    await user.click(title);
+    expect(history.hash()).toBe("");
+    expect(history.pushes).toBe(1);
+    expect(await screen.findByRole("heading", { level: 2, name: "State Representative districts" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Overlay" })).toHaveDisplayValue("None");
+    history.back();
+    expect(await screen.findByRole("heading", { level: 2, name: "1st Middlesex" })).toBeInTheDocument();
+    expect(history.hash()).toBe(start);
+  });
+
+  test("the page title adds no entry at the default view, and a modified click is left to the browser", async () => {
+    const { history, user } = setup();
+    await screen.findByRole("heading", { level: 2, name: "State Representative districts" });
+    const title = screen.getByRole("link", { name: "Massachusetts Legislative Atlas" });
+    await user.click(title);
+    expect(history.pushes).toBe(0);
+    await user.type(screen.getByRole("combobox", { name: /^Search/ }), "boston{Enter}");
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true });
+    title.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(history.hash()).toBe("#/city-town/boston");
   });
 
   test("the Overview's elections load on demand and offer a retry when they fail", async () => {
@@ -239,6 +268,8 @@ describe("the atlas", () => {
   test("keyboard only: search for a town, open its tabs, and choose a district", async () => {
     const { user } = setup();
     await screen.findByRole("heading", { name: "State Representative districts" });
+    await user.tab();
+    expect(screen.getByRole("link", { name: "Massachusetts Legislative Atlas" })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole("combobox", { name: /^Search/ })).toHaveFocus();
     await user.keyboard("bost{Enter}");

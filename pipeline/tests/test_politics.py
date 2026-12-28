@@ -6,6 +6,7 @@ import pytest
 from mapoli_data.politics import (
     build_elections,
     district_pvi,
+    former_members,
     incumbent_of,
     municipality_presidential,
     precinct_presidential,
@@ -136,6 +137,65 @@ def test_on_the_same_date_the_regular_election_counts_as_later():
 def test_a_district_without_elections_has_no_latest_election():
     results = build_elections(pd.DataFrame([election(1, "2022-11-08", "dem", dem=ALICE)]))
     assert results.latest("state-rep/second-testing") is None
+
+
+# --- Former members ------------------------------------------------------------
+
+
+def test_former_members_leave_out_the_incumbent_and_merge_stints():
+    # Alice wins, Bob takes the seat, Alice wins it back, then Carol holds it.
+    results = build_elections(
+        pd.DataFrame(
+            [
+                election(1, "2016-11-08", "dem", dem=ALICE, gop=BOB),
+                election(2, "2018-11-06", "gop", dem=ALICE, gop=BOB),
+                election(3, "2020-11-03", "dem", dem=ALICE, gop=BOB),
+                election(4, "2022-11-08", "dem", dem=CAROL),
+                election(5, "2024-11-05", "dem", dem=CAROL),
+            ]
+        )
+    )
+    history = results.by_district[DISTRICT]
+    members = former_members(history, incumbent_of(history[0])["name"])
+    assert members == [
+        {
+            "name": "Alice Adams",
+            "party_code": "D",
+            "first_won": "2016-11-08",
+            "last_won": "2020-11-03",
+            "current_boundaries": False,
+        },
+        {
+            "name": "Bob Brown",
+            "party_code": "R",
+            "first_won": "2018-11-06",
+            "last_won": "2018-11-06",
+            "current_boundaries": False,
+        },
+    ]
+
+
+def test_former_member_who_won_under_the_current_boundaries():
+    results = build_elections(
+        pd.DataFrame(
+            [
+                election(1, "2020-11-03", "dem", dem=ALICE),
+                election(2, "2022-11-08", "dem", dem=ALICE),
+                election(3, "2024-11-05", "gop", gop=BOB),
+            ]
+        )
+    )
+    history = results.by_district[DISTRICT]
+    (alice,) = former_members(history, "Bob Brown")
+    assert alice["first_won"] == "2020-11-03"
+    assert alice["last_won"] == "2022-11-08"
+    assert alice["current_boundaries"] is True
+
+
+def test_sole_winner_has_no_former_members():
+    results = build_elections(pd.DataFrame([election(1, "2022-11-08", "dem", dem=ALICE)]))
+    history = results.by_district[DISTRICT]
+    assert former_members(history, "Alice Adams") == []
 
 
 # --- Election histories (4.2) ----------------------------------------------------

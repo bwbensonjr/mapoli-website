@@ -2,14 +2,14 @@
   // Name search as a combobox: arrow keys move through the results, Enter
   // chooses, Escape closes, and the number of results is announced. Choosing a
   // result selects the feature without changing the base layer.
-  import type { SearchEntry, SearchResult } from "../search";
+  import type { SearchIndex, SearchResult } from "../search";
   import { search } from "../search";
 
   let {
     index,
     onchoose,
   }: {
-    index: SearchEntry[];
+    index: SearchIndex;
     onchoose: (id: string) => void;
   } = $props();
 
@@ -38,6 +38,8 @@
       if (!results.length) return;
       const step = event.key === "ArrowDown" ? 1 : -1;
       active = active < 0 && step < 0 ? results.length - 1 : (active + step + results.length) % results.length;
+      // Keep the highlighted option visible in a long, scrolling list.
+      document.getElementById(`atlas-search-option-${active}`)?.scrollIntoView?.({ block: "nearest" });
     } else if (event.key === "Enter") {
       if (expanded && results.length) {
         event.preventDefault();
@@ -79,7 +81,7 @@
   />
   <div class="popup" hidden={!expanded}>
     <ul id="atlas-search-results" role="listbox" aria-label="Search results" hidden={!results.length}>
-      {#each results as result, i (`${result.entry.kind}:${result.entry.id}`)}
+      {#each results as result, i (`${result.entry.kind}:${result.entry.id}:${result.entry.label}`)}
         <li
           id="atlas-search-option-{i}"
           role="option"

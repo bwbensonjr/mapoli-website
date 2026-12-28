@@ -7,7 +7,7 @@ import { GeometryIndex, type AreaFeature } from "./data/geo";
 import { electionsPath, type DataLoader } from "./data/loader";
 import type { OfficeElectionsFile } from "./data/types";
 import { OFFICE_IDS, type OfficeId } from "./layers";
-import { buildIndex, type SearchEntry } from "./search";
+import { buildIndex, type SearchIndex } from "./search";
 import { ViewStore, type HistoryPort } from "./state/store.svelte";
 
 export type LoadStatus = "idle" | "loading" | "ready" | "error";
@@ -63,12 +63,14 @@ export class AppState {
   readonly loader: DataLoader;
   readonly view: ViewStore;
   readonly geometry: GeometryIndex;
-  readonly searchIndex: SearchEntry[];
+  readonly searchIndex: SearchIndex;
   readonly precinctShapes: Resource<AreaFeature[]>;
   readonly precinctRows: Resource<PrecinctIndex>;
   readonly elections: Record<OfficeId, Resource<OfficeElectionsFile>>;
   /** A feature to outline on the map while its table row is hovered or focused. */
   highlight = $state<string | null>(null);
+  /** Counts requests to fit the map to the whole state; the map watches it. */
+  stateFit = $state(0);
 
   constructor(atlas: Atlas, loader: DataLoader, history: HistoryPort) {
     this.atlas = atlas;
@@ -88,6 +90,18 @@ export class AppState {
   choose = (id: string, tab?: string): void => {
     this.highlight = null;
     this.view.select(id, tab);
+  };
+
+  /** Restore the default view and show the whole state. */
+  resetView = (): void => {
+    this.highlight = null;
+    this.view.reset();
+    this.requestStateFit();
+  };
+
+  /** Ask the map to show the whole state, leaving the view state alone. */
+  requestStateFit = (): void => {
+    this.stateFit++;
   };
 
   hover = (id: string | null): void => {

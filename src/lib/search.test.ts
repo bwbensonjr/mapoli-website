@@ -78,4 +78,62 @@ describe("search", () => {
     expect(search(index, "zzzz")).toEqual([]);
     expect(search(index, "   ")).toEqual([]);
   });
+
+  test("a senator's former House seat follows their current seat", () => {
+    const results = search(index, "eldridge");
+    expect(results.map((r) => [r.entry.kind, r.entry.id, r.entry.detail])).toEqual([
+      ["incumbent", "state-senate/middlesex-and-worcester", "State Senator, Middlesex and Worcester (D)"],
+      [
+        "former",
+        "state-rep/thirty-seventh-middlesex",
+        "Former State Representative, 37th Middlesex (D), won 2002-2006, earlier boundaries",
+      ],
+    ]);
+  });
+
+  test("a former member under the current boundaries has no boundaries note", () => {
+    const [result] = search(index, "pat former");
+    expect(result.entry).toMatchObject({
+      id: "state-senate/middlesex-and-worcester",
+      kind: "former",
+      detail: "Former State Senator, Middlesex and Worcester (R), won 2022",
+    });
+  });
+});
+
+describe("districts that contain a town", () => {
+  test("a whole town name lists the districts that contain it, by office", () => {
+    expect(search(index, "Watertown").map((r) => [r.entry.kind, r.entry.id, r.entry.detail])).toEqual([
+      ["municipality", "city-town/watertown", "City or town, Middlesex County"],
+      [
+        "contains",
+        "state-rep/twenty-first-middlesex",
+        "State Representative, Kenneth Gordon (D-Boston), part of Watertown",
+      ],
+      ["contains", "state-senate/first-middlesex", "State Senate, Edward Kennedy (D-Boston), all of Watertown"],
+    ]);
+  });
+
+  test("a partial town name does not list the districts", () => {
+    expect(search(index, "water").map((r) => r.entry.kind)).toEqual(["municipality"]);
+  });
+
+  test("containing districts are not cut by the limit", () => {
+    const results = search(index, "boston", 1);
+    expect(results.map((r) => r.entry.id)).toEqual([
+      "city-town/boston",
+      "state-rep/first-suffolk",
+      "state-rep/tenth-suffolk",
+    ]);
+  });
+
+  test("a district matched by name and as containing the town appears once", () => {
+    const entries = index.entries.map((e) =>
+      e.id === "state-rep/twenty-first-middlesex" && e.kind === "district" ? { ...e, forms: [...e.forms, "watertown"] } : e,
+    );
+    const results = search({ ...index, entries }, "watertown");
+    const ids = results.filter((r) => r.entry.id === "state-rep/twenty-first-middlesex");
+    expect(ids).toHaveLength(1);
+    expect(results.findIndex((r) => r.entry.id === "state-rep/twenty-first-middlesex")).toBe(1);
+  });
 });

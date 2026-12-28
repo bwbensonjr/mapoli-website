@@ -41,6 +41,7 @@ from .politics import (
     PVI_PAIRS,
     build_elections,
     district_pvi,
+    former_members,
     incumbent_of,
     municipality_presidential,
     national_baseline,
@@ -221,7 +222,7 @@ def assemble(
             record = _district_record(
                 district,
                 numbers,
-                results.latest(district.id),
+                results.by_district.get(district.id, []),
                 pvi_by_district.get(district.id),
                 summaries.get(district.id),
                 demo_by_district.get(district.id),
@@ -374,7 +375,7 @@ def assemble(
 def _district_record(
     district: District,
     numbers: dict[str, int],
-    latest: dict | None,
+    history: list[dict],
     pvi: dict | None,
     summary: dict | None,
     demo: Any,
@@ -383,6 +384,7 @@ def _district_record(
     as_of: date,
     errors: list[str],
 ) -> dict | None:
+    latest = history[0] if history else None
     problems = []
     if latest is None:
         problems.append(f"{district.id} has no election, so no incumbent")
@@ -405,6 +407,7 @@ def _district_record(
         "name": district.full_name,
         "short_name": district.short_name,
         "incumbent": incumbent_of(latest),
+        "former_members": former_members(history, latest["winner"]["name"]),
         "latest_election": _election(latest),
         "pvi": _pvi(pvi["pvi"]),
         "pvi_history": [{**h, "value": round(h["value"], 2)} for h in pvi["pvi_history"]],

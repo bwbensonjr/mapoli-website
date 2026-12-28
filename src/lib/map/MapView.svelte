@@ -86,10 +86,9 @@
     }).addTo(m);
     labelGroup = L.layerGroup().addTo(m);
 
-    const [west, south, east, north] = stateBounds();
-    const bounds = L.latLngBounds([south, west], [north, east]);
-    m.setMaxBounds(bounds.pad(0.5));
-    m.fitBounds(bounds, { animate: false });
+    m.setMaxBounds(stateLatLngBounds().pad(0.5));
+    fitState(m, false);
+    new ResetViewControl({ position: "topleft" }).addTo(m);
     m.on("moveend zoomend resize", drawLabels);
     borderStep = stepFor(m.getZoom());
     // Shaded layer borders grow heavier as the map zooms in.
@@ -249,6 +248,46 @@
       labelItems = m && features ? labelItemsFor(features, layer, rows !== null) : [];
       drawLabels();
     });
+  });
+
+  // Fit the whole state when asked: by the reset view button or the page title.
+  let stateFitSeen = untrack(() => app.stateFit);
+  $effect(() => {
+    const m = map;
+    const request = app.stateFit;
+    if (!m || request === stateFitSeen) return;
+    stateFitSeen = request;
+    untrack(() => fitState(m, !reduceMotion));
+  });
+
+  function stateLatLngBounds(): L.LatLngBounds {
+    const [west, south, east, north] = stateBounds();
+    return L.latLngBounds([south, west], [north, east]);
+  }
+
+  function fitState(m: L.Map, animate: boolean): void {
+    m.fitBounds(stateLatLngBounds(), { animate });
+  }
+
+  /** A button under the zoom buttons that shows the whole state. */
+  const ResetViewControl = L.Control.extend({
+    onAdd(): HTMLElement {
+      const bar = L.DomUtil.create("div", "leaflet-bar reset-view");
+      const button = L.DomUtil.create("button", "", bar);
+      button.type = "button";
+      button.title = "Show all of Massachusetts";
+      button.setAttribute("aria-label", "Show all of Massachusetts");
+      button.innerHTML =
+        '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">' +
+        '<path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+        "</svg>";
+      L.DomEvent.disableClickPropagation(bar);
+      L.DomEvent.on(button, "click", (event) => {
+        L.DomEvent.preventDefault(event);
+        app.requestStateFit();
+      });
+      return bar;
+    },
   });
 
   function stateBounds(): [number, number, number, number] {
@@ -532,6 +571,29 @@
     left: 3.5rem;
     right: 0.5rem;
     z-index: 1000;
+  }
+
+  :global(.reset-view button) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: #fff;
+    color: #333;
+    cursor: pointer;
+  }
+
+  :global(.reset-view button:hover) {
+    background: #f4f4f4;
+  }
+
+  :global(.reset-view button:focus-visible) {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 1px;
   }
 
   :global(.map-label) {

@@ -109,6 +109,16 @@ class Incumbent(Model):
     special: bool
 
 
+class FormerMember(Model):
+    """Someone other than the incumbent who won an election for the district."""
+
+    name: str
+    party_code: PartyCode
+    first_won: str = Field(description="Date of the first election they won for the district.")
+    last_won: str = Field(description="Date of the last election they won for the district.")
+    current_boundaries: bool = Field(description="True when any of those wins was under the current boundaries.")
+
+
 class Summary(Model):
     text: str
     effective_date: str
@@ -126,6 +136,9 @@ class District(Model):
     name: str = Field(description='Formal name, e.g. "Tenth Suffolk" or "Eighth District".')
     short_name: str = Field(description='e.g. "10th Suffolk" or "8th District".')
     incumbent: Incumbent
+    former_members: list[FormerMember] = Field(
+        description="Earlier winners other than the incumbent, newest last win first."
+    )
     latest_election: Election
     pvi: Pvi
     pvi_history: list[PviYear]
