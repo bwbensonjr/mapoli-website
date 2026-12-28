@@ -13,11 +13,11 @@ The map SHALL draw exactly one base layer, chosen from the six layers, as
 filled, clickable features. The user SHALL be able to add any of the other
 layers as overlays, drawn as outlines on top that do not respond to clicks.
 The initial view SHALL show State Representative districts as the base layer,
-with cities and towns as an overlay.
+shaded with map colors, with no overlays.
 
 #### Scenario: First visit
 - **WHEN** a visitor opens the atlas with no view state in the URL
-- **THEN** the map shows State Representative districts shaded by PVI, with city and town outlines on top
+- **THEN** the map shows State Representative districts in map colors, the shading control reads "Map colors", and the overlays control reads "Overlays (0)"
 
 #### Scenario: Adding an overlay
 - **WHEN** the base layer is State Senate and the user turns on the State Representative overlay
@@ -28,11 +28,11 @@ with cities and towns as an overlay.
 - **THEN** the cities and towns overlay turns off and stays unavailable until the base layer changes
 
 ### Requirement: Base layer shading with a legend
-The base layer SHALL be shaded by PVI by default, on a diverging blue-to-red
-scale that saturates at 40 points either way and keeps distinct shades
-between 15 and 40 points. District layers SHALL also
-offer shading by the incumbent's party, and every layer SHALL offer map
-colors. A legend SHALL label the active scale, including a "no data" class.
+The base layer SHALL be shaded with map colors by default. Every layer SHALL
+also offer shading by PVI, on a diverging blue-to-red scale that saturates at
+40 points and keeps distinct shades from 15 to 40.
+District layers SHALL also offer shading by the incumbent's party. A legend
+SHALL label the active scale, including a "no data" class.
 The legend's colors SHALL be drawn as translucent as the map's fills, so each
 legend color matches the shade it labels on the map.
 
@@ -46,7 +46,7 @@ legend color matches the shade it labels on the map.
 
 #### Scenario: Strong partisan lean
 - **WHEN** a precinct's PVI is D+46
-- **THEN** it has the same darkest blue as a D+40 precinct, and its exact PVI is still shown in its tooltip and details
+- **THEN** it has the same darkest blue as a D+40 precinct, and its tooltip and details still read "D+46"
 
 #### Scenario: Boston precincts are told apart
 - **WHEN** the precinct layer is shaded by PVI and the map shows Boston
@@ -55,6 +55,24 @@ legend color matches the shade it labels on the map.
 #### Scenario: Legend matches the translucent map
 - **WHEN** the base layer is shaded by PVI
 - **THEN** the legend's ramp is as light as the map's fills, so a district's shade can be found on the ramp by eye
+
+### Requirement: Unavailable shading falls back to map colors
+When the requested shading is not offered for the base layer, such as party
+shading in a URL or left over from a district layer, the map SHALL use map
+colors.
+
+#### Scenario: Unavailable shading in a URL
+- **WHEN** a URL asks for party shading with cities and towns as the base layer
+- **THEN** the map is shaded with map colors
+
+### Requirement: PVI is shown as a label
+Wherever the detail panel shows a district's, municipality's, or precinct's
+PVI, it SHALL show the whole-number label, such as "D+5", "R+3", or "EVEN",
+and SHALL NOT show the decimal PVI value beside it.
+
+#### Scenario: District PVI
+- **WHEN** the user selects a district whose PVI value is +4.87
+- **THEN** its PVI reads "D+5", with no "(+4.87)"
 
 ### Requirement: Map colors tell neighbors apart
 Map colors SHALL fill each feature with one of a small palette of soft colors,
@@ -212,5 +230,5 @@ results as if they were complete. If basemap tiles fail, the data layers SHALL
 still draw.
 
 #### Scenario: Election history fails to load
-- **WHEN** the election history file returns an error while a district's Elections tab is open
-- **THEN** the tab shows an error with a retry button instead of an empty table
+- **WHEN** the election history file returns an error while a district's Overview tab is open
+- **THEN** the Overview's Elections section shows an error with a retry button instead of an empty table

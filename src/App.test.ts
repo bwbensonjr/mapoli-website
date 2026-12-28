@@ -112,9 +112,9 @@ describe("the atlas", () => {
     expect(history.hash()).toBe("#/city-town/boston?tab=voting");
   });
 
-  test("the Elections tab loads on demand and offers a retry when it fails", async () => {
+  test("the Overview's elections load on demand and offer a retry when they fail", async () => {
     const { failing, fetched, user } = setup("#/state-rep/tenth-suffolk", new Set(["elections/state-rep.json"]));
-    await user.click(await screen.findByRole("tab", { name: "Elections" }));
+    expect(await screen.findByRole("heading", { name: "Elections" })).toBeInTheDocument();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not load the State Representative election history (data/elections/state-rep.json): HTTP 503.",
     );

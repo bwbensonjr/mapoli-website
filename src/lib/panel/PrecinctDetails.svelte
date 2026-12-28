@@ -5,7 +5,7 @@
   import FeatureButton from "../components/FeatureButton.svelte";
   import PresidentialTable from "../components/PresidentialTable.svelte";
   import type { Precinct } from "../data/types";
-  import { candidateLabel, formatCount, formatPviValue } from "../format";
+  import { candidateLabel, formatCount } from "../format";
   import { OFFICE_COLUMNS, OFFICE_IDS, OFFICE_NAMES } from "../layers";
 
   let { precinct }: { precinct: Precinct } = $props();
@@ -26,7 +26,7 @@
   <dt>PVI ({app.atlas.pviYear})</dt>
   <dd>
     {#if precinct.pvi}
-      <strong>{precinct.pvi.label}</strong> <span class="muted">({formatPviValue(precinct.pvi)})</span>
+      <strong>{precinct.pvi.label}</strong>
     {:else}
       Unavailable
     {/if}

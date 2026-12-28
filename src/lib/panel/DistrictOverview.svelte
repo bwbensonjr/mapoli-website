@@ -1,13 +1,11 @@
 <script lang="ts">
-  import { getApp } from "../app.svelte";
   import type { District } from "../data/types";
-  import { candidateLabel, formatArea, formatCount, formatDate, formatPviValue } from "../format";
+  import { candidateLabel, formatArea, formatCount, formatDate } from "../format";
   import { OFFICE_NAMES } from "../layers";
+  import DistrictElections from "./DistrictElections.svelte";
 
   let { district }: { district: District } = $props();
-  const app = getApp();
   const incumbent = $derived(district.incumbent);
-  const redistricted = $derived(app.atlas.manifest.redistricting_year);
 </script>
 
 <dl class="facts">
@@ -22,7 +20,7 @@
   <dt>Last elected</dt>
   <dd>{formatDate(incumbent.elected)}{incumbent.special ? ", in a special election" : ""}</dd>
   <dt>PVI</dt>
-  <dd><strong>{district.pvi.label}</strong> <span class="muted">({formatPviValue(district.pvi)})</span></dd>
+  <dd><strong>{district.pvi.label}</strong></dd>
   <dt>Population</dt>
   <dd>{formatCount(district.demographics.population)}</dd>
   <dt>Area</dt>
@@ -39,30 +37,7 @@
   <p class="note">Summary in effect since {formatDate(district.summary.effective_date)}.</p>
 </section>
 
-<section class="section" aria-labelledby="district-pvi-history">
-  <h3 id="district-pvi-history">PVI history</h3>
-  <table class="simple-table">
-    <caption>
-      ma-election-db's PVI series for {district.name}. Years before {redistricted + 1} describe the
-      district of the same name under its pre-{redistricted} boundaries.
-    </caption>
-    <thead>
-      <tr>
-        <th scope="col">Year</th>
-        <th scope="col">PVI</th>
-        <th scope="col" class="numeric">Value</th>
-        <th scope="col">Boundaries</th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each district.pvi_history as year (year.year)}
-        <tr>
-          <td>{year.year}</td>
-          <td>{year.label}</td>
-          <td class="numeric">{formatPviValue(year)}</td>
-          <td>{year.current_boundaries ? "Current" : `Pre-${redistricted}`}</td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
+<section class="section" aria-labelledby="district-elections">
+  <h3 id="district-elections">Elections</h3>
+  <DistrictElections {district} />
 </section>

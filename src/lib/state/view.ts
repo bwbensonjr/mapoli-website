@@ -19,8 +19,8 @@ export const DEFAULT_TAB = "overview";
 export const DEFAULT_VIEW: ViewState = Object.freeze({
   selected: null,
   base: "state-rep",
-  overlays: ["city-town"],
-  shading: "pvi",
+  overlays: [],
+  shading: "colors",
   tab: DEFAULT_TAB,
 }) as ViewState;
 
@@ -36,7 +36,7 @@ export function shadingsFor(base: LayerId): Shading[] {
 /** Enforce the rules that tie the fields together. */
 export function normalize(state: ViewState): ViewState {
   const overlays = LAYERS.filter((l) => l !== state.base && state.overlays.includes(l));
-  const shading = shadingsFor(state.base).includes(state.shading) ? state.shading : "pvi";
+  const shading = shadingsFor(state.base).includes(state.shading) ? state.shading : DEFAULT_VIEW.shading;
   return { ...state, overlays, shading };
 }
 

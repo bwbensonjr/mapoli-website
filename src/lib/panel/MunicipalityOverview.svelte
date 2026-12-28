@@ -3,7 +3,7 @@
   import { getApp } from "../app.svelte";
   import FeatureButton from "../components/FeatureButton.svelte";
   import type { Municipality } from "../data/types";
-  import { candidateLabel, formatArea, formatCount, formatPopShare, formatPviValue, MISSING } from "../format";
+  import { candidateLabel, formatArea, formatCount, formatPopShare, MISSING } from "../format";
   import { OFFICE_IDS, OFFICE_NAMES } from "../layers";
 
   let { town }: { town: Municipality } = $props();
@@ -18,7 +18,7 @@
   <dt>Area</dt>
   <dd>{formatArea(town.demographics.area_sq_mi)}</dd>
   <dt>PVI ({app.atlas.pviYear})</dt>
-  <dd><strong>{town.pvi.label}</strong> <span class="muted">({formatPviValue(town.pvi)})</span></dd>
+  <dd><strong>{town.pvi.label}</strong></dd>
 </dl>
 
 {#each OFFICE_IDS as office (office)}

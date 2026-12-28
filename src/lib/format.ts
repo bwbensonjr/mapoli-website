@@ -61,12 +61,6 @@ export function formatPvi(pvi: Pvi | null | undefined): string {
   return pvi ? pvi.label : "unavailable";
 }
 
-/** A PVI value with its sign, such as "+15.32" or "-3.10". */
-export function formatPviValue(pvi: Pvi | null | undefined): string {
-  if (!pvi) return MISSING;
-  return `${pvi.value > 0 ? "+" : ""}${pvi.value.toFixed(2)}`;
-}
-
 export function partyLetter(party: string): string {
   if (party === "Democratic") return "D";
   if (party === "Republican") return "R";

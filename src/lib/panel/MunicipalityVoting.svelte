@@ -35,7 +35,7 @@
           <li>
             <p class="district-line">
               <span><strong>{d.short_name}</strong>, district-wide result</span>
-              <FeatureButton id={d.id} tab="elections">Election history</FeatureButton>
+              <FeatureButton id={d.id}>Election history</FeatureButton>
             </p>
             <ElectionSummary election={d.latest_election} />
           </li>

@@ -15,8 +15,8 @@ describe("URL fragment", () => {
     const view: ViewState = {
       selected: "state-senate/first-middlesex",
       base: "state-rep",
-      overlays: ["city-town"],
-      shading: "pvi",
+      overlays: [],
+      shading: "colors",
       tab: "overlaps",
     };
     const hash = serializeFragment(view);
@@ -39,17 +39,17 @@ describe("URL fragment", () => {
     expect(parseFragment(hash)).toEqual(view);
   });
 
-  test("no overlays is written explicitly", () => {
-    const view = { ...DEFAULT_VIEW, overlays: [] };
-    expect(serializeFragment(view)).toBe("#/?overlays=");
-    expect(parseFragment("#/?overlays=")).toEqual(view);
+  test("an overlay is written explicitly", () => {
+    const view: ViewState = { ...DEFAULT_VIEW, overlays: ["city-town"] };
+    expect(serializeFragment(view)).toBe("#/?overlays=city-town");
+    expect(parseFragment("#/?overlays=city-town")).toEqual(view);
   });
 
   test("an unknown feature identifier is kept for the app to report", () => {
-    const view = parseFragment("#/state-rep/no-such-district?base=city-town&tab=places");
+    const view = parseFragment("#/state-rep/no-such-district?base=city-town&tab=municipalities");
     expect(view.selected).toBe("state-rep/no-such-district");
     expect(view.base).toBe("city-town");
-    expect(view.tab).toBe("places");
+    expect(view.tab).toBe("municipalities");
   });
 
   test("malformed values fall back to the defaults", () => {
@@ -64,14 +64,14 @@ describe("URL fragment", () => {
   });
 
   test("party shading is only kept for district layers", () => {
-    expect(parseFragment("#/?base=city-town&shade=party").shading).toBe("pvi");
+    expect(parseFragment("#/?base=city-town&shade=party").shading).toBe("colors");
     expect(parseFragment("#/?base=gov-council&shade=party").shading).toBe("party");
   });
 
-  test("map colors are kept for every layer, and the old none falls back to PVI", () => {
+  test("map colors are kept for every layer, and the old none falls back to map colors", () => {
     expect(parseFragment("#/?base=precinct&shade=colors").shading).toBe("colors");
     expect(parseFragment("#/?base=state-rep&shade=colors").shading).toBe("colors");
-    expect(parseFragment("#/?base=city-town&shade=none").shading).toBe("pvi");
+    expect(parseFragment("#/?base=city-town&shade=none").shading).toBe("colors");
   });
 });
 
@@ -146,7 +146,7 @@ describe("history", () => {
   });
 
   test("making the overlaid layer the base turns its overlay off", () => {
-    const store = new ViewStore(new FakeHistory());
+    const store = new ViewStore(new FakeHistory("#/?overlays=city-town"));
     expect(store.overlays).toEqual(["city-town"]);
     store.setBase("city-town");
     expect(store.overlays).toEqual([]);

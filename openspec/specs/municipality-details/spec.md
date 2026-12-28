@@ -48,7 +48,7 @@ municipality.
 
 #### Scenario: Legislative results for a split city
 - **WHEN** the user opens the Voting tab for a city split among several State Representative districts
-- **THEN** each district's latest election appears with its candidates and percentages, labeled as a district-wide result, with a link to that district's Elections tab
+- **THEN** each district's latest election appears with its candidates and percentages, labeled as a district-wide result, with a link that opens that district's Overview, where its election history is
 
 ### Requirement: Municipality demographics
 The Demographics tab SHALL show the municipality's population, area, median
