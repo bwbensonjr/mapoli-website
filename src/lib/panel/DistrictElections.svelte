@@ -46,7 +46,7 @@
 {#snippet table(list: Election[], caption: string)}
   <div class="elections-wrap">
     <table class="simple-table elections">
-      <caption>{caption}</caption>
+      <caption class="visually-hidden">{caption}</caption>
       <thead>
         <tr>
           <th scope="col">Date</th>
@@ -68,14 +68,14 @@
   <p>No elections are recorded for this district.</p>
 {:else}
   {#if current.length}
-    {@render table(current, `Elections under the current boundaries, newest first`)}
+    {@render table(current, "Elections under the current boundaries")}
   {/if}
   {#if earlier.length}
     <p class="boundary-note">
       Elections before {formatDate(since)} were held under earlier boundaries for the district of the same
       name.
     </p>
-    {@render table(earlier, "Elections under earlier boundaries, newest first")}
+    {@render table(earlier, "Elections under earlier boundaries")}
   {/if}
 {/if}
 

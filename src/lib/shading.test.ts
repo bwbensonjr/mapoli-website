@@ -49,7 +49,7 @@ describe("legend", () => {
   test("PVI legend labels the clamp and has a no-data class", () => {
     const legend = legendFor("pvi");
     expect(legend?.ramp?.map((t) => t.label)).toEqual(["R+40", "R+20", "EVEN", "D+20", "D+40"]);
-    expect(legend?.note).toBe("Leans past 40 points share the darkest shade.");
+    expect(legend?.note).toBeNull();
     expect(legend?.items).toEqual([{ label: "No data", fill: { kind: "no-data" } }]);
     expect(swatchBackground(legend!.items[0].fill)).toContain("repeating-linear-gradient");
   });
@@ -67,7 +67,7 @@ describe("legend", () => {
   test("the map colors legend says the colors carry no meaning", () => {
     const legend = legendFor("colors");
     expect(legend.title).toBe("Map colors");
-    expect(legend.note).toMatch(/no meaning/);
+    expect(legend.note).toMatch(/neighboring map regions/);
     expect(legend.items).toEqual([]);
     expect(mapColorFill(MAP_COLORS.length + 1)).toEqual({ kind: "color", color: MAP_COLORS[1] });
     expect(mapColorFill(undefined)).toEqual({ kind: "no-data" });

@@ -136,7 +136,7 @@ export function legendFor(shading: Shading): Legend {
   if (shading === "pvi") {
     return {
       title: "Partisan Voting Index",
-      note: `Leans past ${PVI_CLAMP} points share the darkest shade.`,
+      note: null,
       ramp: PVI_TICKS.map((value) => ({ color: pviColor(value), label: pviTick(value) })),
       items: [{ label: NO_DATA.label, fill: { kind: "no-data" } }],
     };
@@ -154,7 +154,7 @@ export function legendFor(shading: Shading): Legend {
   }
   return {
     title: "Map colors",
-    note: "Colors only tell neighboring areas apart; they carry no meaning.",
+    note: "Colors distinguish between neighboring map regions.",
     ramp: null,
     items: [],
   };

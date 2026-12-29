@@ -34,7 +34,6 @@
 <section class="section" aria-labelledby="district-summary">
   <h3 id="district-summary">Summary</h3>
   <p>{district.summary.text}</p>
-  <p class="note">Summary in effect since {formatDate(district.summary.effective_date)}.</p>
 </section>
 
 <section class="section" aria-labelledby="district-elections">

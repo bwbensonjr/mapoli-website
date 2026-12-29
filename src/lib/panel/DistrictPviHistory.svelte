@@ -5,12 +5,12 @@
   let { district }: { district: District } = $props();
   const app = getApp();
   const redistricted = $derived(app.atlas.manifest.redistricting_year);
+  // Newest first, like the other tables; the data is oldest first.
+  const years = $derived([...district.pvi_history].sort((a, b) => b.year - a.year));
 </script>
 
 <table class="simple-table">
-  <caption>
-    Years before {redistricted + 1} describe the district of the same name under its pre-{redistricted} boundaries.
-  </caption>
+  <caption class="visually-hidden">Partisan Voting Index by year</caption>
   <thead>
     <tr>
       <th scope="col">Year</th>
@@ -19,7 +19,7 @@
     </tr>
   </thead>
   <tbody>
-    {#each district.pvi_history as year (year.year)}
+    {#each years as year (year.year)}
       <tr>
         <td>{year.year}</td>
         <td>{year.label}</td>
